@@ -1285,8 +1285,8 @@ function pointsForUsage(entry, answerCount, totalAnswers) {
 
 
 const WIKIDATA_EXACT_PROFILES = {
-  'euro-countries': { terms: ['eurozone member', 'member of the euro area', 'uses the euro', 'currency is the euro'] },
-  'island-countries': { terms: ['island country', 'island nation'] },
+  'euro-countries': { terms: ['eurozone member', 'member of the euro area', 'uses the euro', 'currency is the euro'], requireSovereignCountry: true },
+  'island-countries': { terms: ['island country', 'island nation'], requireSovereignCountry: true },
   'popular-dishes': { terms: ['dish', 'traditional food', 'meal', 'pastry'] },
   'popular-snacks': { terms: ['snack', 'pastry', 'confectionery', 'dessert', 'street food'] },
   'olympic-sports': { terms: ['olympic sport', 'sport at the olympic games', 'sport contested at the olympic games'] },
@@ -1388,7 +1388,7 @@ const LANDLOCKED_COUNTRIES = new Set([
 
 function wikidataExpectedTypes(question) {
   const id = String(question && (question.topicId || question.id) || '')
-    .toLowerCase().replace(/^rush-/, '').replace(/-v\\d+$/, '');
+    .toLowerCase().replace(/^rush-/, '').replace(/-v\d+$/, '');
   if (!id) return null;
 
   const exactProfile = WIKIDATA_EXACT_PROFILES[id];
