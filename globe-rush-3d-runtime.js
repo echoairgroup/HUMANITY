@@ -234,16 +234,17 @@
     );
   }
 
-  function createMatchOrb(world) {
+  function createMatchOrb(world, texture) {
     const group = new THREE.Group();
     const core = new THREE.Mesh(
       new THREE.SphereGeometry(0.42, 44, 32),
       new THREE.MeshStandardMaterial({
-        color: 0x9feaff,
+        color: 0xffffff,
+        map: texture || null,
         emissive: 0x268dd8,
-        emissiveIntensity: 1.65,
-        metalness: 0.2,
-        roughness: 0.22
+        emissiveIntensity: 0.8,
+        metalness: 0.14,
+        roughness: 0.32
       })
     );
     group.add(core);
@@ -274,7 +275,7 @@
       if (matchContainer && !matchWorld) {
         matchWorld = buildWorld(matchContainer, { fov: 40, distance: 9.1, radius: 1.12, stars: 420 }, texture);
         if (matchWorld) {
-          matchWorld.orb = createMatchOrb(matchWorld);
+          matchWorld.orb = createMatchOrb(matchWorld, texture);
           matchWorld.flight = null;
           matchWorld.pressure = 0;
           window.HumanityGlobeRush3D.syncPlayers();
