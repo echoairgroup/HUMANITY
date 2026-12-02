@@ -1,0 +1,206 @@
+/* HUMANITY · shared 3D material and depth pass
+   Fine surface grain and controlled perspective are used across the site. */
+:root {
+  --humanity-surface-texture: url("./planet-surface-noise.svg");
+}
+
+#party-room #rush-answer-area #rush-answer-time-track {
+  display: block !important;
+  position: relative;
+  height: 7px;
+  min-height: 7px;
+  margin: 0 0 10px;
+  overflow: hidden;
+  border: 1px solid rgba(105, 190, 218, .52);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #071329, #102b49);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6), 0 0 12px rgba(78, 177, 220, .16);
+}
+#party-room #rush-answer-area #rush-answer-time-track > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #67c8dd 0%, #82e6df 52%, #e8c37e 100%);
+  box-shadow: 0 0 12px rgba(116, 218, 234, .48);
+  transition: width .22s linear, background .18s ease;
+}
+#party-room #rush-answer-area #rush-answer-time-track.urgent {
+  border-color: #e6a965;
+  box-shadow: 0 0 0 1px rgba(235, 166, 94, .16), 0 0 15px rgba(235, 166, 94, .2);
+}
+#party-room #rush-answer-area #rush-answer-time-track.urgent > span {
+  background: linear-gradient(90deg, #e6a965, #ffd08a);
+  box-shadow: 0 0 12px rgba(255, 190, 115, .65);
+}
+#party-room #rush-answer-area #rush-answer-time-track[hidden] { display: none !important; }
+
+/* Earth and the other Atlas planets now get a fine mineral/cloud texture layer. */
+#view-daily .atlas-planet {
+  isolation: isolate;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+#view-daily .atlas-planet:not(.atlas-planet-earth)::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse at 28% 20%, rgba(255,255,255,.26), transparent 28%),
+    linear-gradient(118deg, transparent 35%, rgba(0,0,0,.08) 57%, rgba(0,0,0,.35) 100%),
+    var(--humanity-surface-texture);
+  background-size: 100% 100%, 100% 100%, 125px 125px;
+  background-repeat: no-repeat, no-repeat, repeat;
+  mix-blend-mode: soft-light;
+  opacity: .58;
+}
+#view-daily .atlas-planet-earth .earth-globe {
+  isolation: isolate;
+  box-shadow: inset -26px -20px 34px rgba(0,0,0,.28), inset 8px 7px 18px rgba(255,255,255,.08);
+}
+#view-daily .atlas-planet-earth .earth-globe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--humanity-surface-texture);
+  background-size: 135px 135px;
+  mix-blend-mode: soft-light;
+  opacity: .22;
+}
+#view-daily .atlas-planet-moon::before {
+  background-image:
+    radial-gradient(circle at 23% 35%, rgba(28,38,53,.28) 0 4%, transparent 5%),
+    radial-gradient(circle at 66% 61%, rgba(28,38,53,.2) 0 7%, transparent 8%),
+    radial-gradient(circle at 47% 22%, rgba(28,38,53,.17) 0 3%, transparent 4%),
+    var(--humanity-surface-texture);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 120px 120px;
+  mix-blend-mode: multiply;
+  opacity: .62;
+}
+
+/* Reusable planet avatars: the colour remains planet-specific; grain adds material. */
+.planet-avatar-visual,
+.planet-avatar {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  box-shadow:
+    inset 2px 2px 4px rgba(255,255,255,.16),
+    inset -7px -9px 13px rgba(0,0,0,.4),
+    0 3px 8px rgba(0,0,0,.22),
+    0 0 13px rgba(82,194,230,.16);
+}
+.planet-avatar-visual::before,
+.planet-avatar:not(.planet-avatar-saturn)::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse at 27% 19%, rgba(255,255,255,.64), rgba(255,255,255,.12) 27%, transparent 53%),
+    var(--humanity-surface-texture);
+  background-size: 100% 100%, 68px 68px;
+  background-repeat: no-repeat, repeat;
+  mix-blend-mode: soft-light;
+  opacity: .78;
+}
+#party-room .orb-player-avatar.planet-avatar::before,
+#party-room .planet-seat-avatar.planet-avatar::before {
+  background-image:
+    radial-gradient(ellipse at 28% 21%, rgba(255,255,255,.72), rgba(255,255,255,.12) 26%, transparent 52%),
+    var(--humanity-surface-texture);
+  background-size: 100% 100%, 72px 72px;
+  background-repeat: no-repeat, repeat;
+  mix-blend-mode: soft-light;
+  opacity: .86;
+}
+#party-room .orb-player-avatar.planet-avatar-earth,
+#party-room .planet-seat-avatar.planet-avatar-earth,
+#party-room .planet-roster-dot.planet-avatar-earth,
+.profile-planet-choice .planet-avatar-visual.planet-avatar-earth {
+  background-image:
+    radial-gradient(circle at 31% 25%, #c1eff1 0%, #3987ad 43%, #0b315e 100%),
+    var(--humanity-surface-texture);
+}
+#party-room .orb-player-avatar.planet-avatar-mars,
+#party-room .planet-seat-avatar.planet-avatar-mars,
+#party-room .planet-roster-dot.planet-avatar-mars,
+.profile-planet-choice .planet-avatar-visual.planet-avatar-mars {
+  background-image:
+    radial-gradient(circle at 30% 25%, #f6c1a0 0%, #c66a4e 53%, #552c39 100%),
+    var(--humanity-surface-texture);
+}
+#party-room .orb-player-avatar.planet-avatar-jupiter,
+#party-room .planet-seat-avatar.planet-avatar-jupiter,
+#party-room .planet-roster-dot.planet-avatar-jupiter,
+.profile-planet-choice .planet-avatar-visual.planet-avatar-jupiter {
+  background-image:
+    repeating-linear-gradient(174deg, #8b6048 0 3px, #d2b58b 4px 7px, #a77756 8px 11px),
+    var(--humanity-surface-texture);
+}
+#party-room .orb-player-avatar.planet-avatar-venus,
+#party-room .planet-seat-avatar.planet-avatar-venus,
+#party-room .planet-roster-dot.planet-avatar-venus,
+.profile-planet-choice .planet-avatar-visual.planet-avatar-venus {
+  background-image:
+    repeating-linear-gradient(155deg, transparent 0 7px, rgba(255,237,192,.2) 8px 10px, transparent 11px 16px),
+    radial-gradient(circle at 30% 25%, #fff0c1 0%, #d29a55 55%, #684336 100%);
+}
+
+/* Lightweight depth on panels and controls; no exaggerated tilt or constant movement. */
+body:not(.reduce-motion) .game-panel,
+body:not(.reduce-motion) .side-card,
+body:not(.reduce-motion) .rankings-panel,
+body:not(.reduce-motion) .practice-lab-card,
+body:not(.reduce-motion) .practice-pack-card,
+body:not(.reduce-motion) .answer-reveal-panel,
+body:not(.reduce-motion) .public-rooms-card,
+body:not(.reduce-motion) .planet-console-card,
+body:not(.reduce-motion) .season-card {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transition: transform .24s cubic-bezier(.2,.7,.2,1), box-shadow .24s ease, border-color .24s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  body:not(.reduce-motion) .view.active .game-panel:hover,
+  body:not(.reduce-motion) .view.active .side-card:hover,
+  body:not(.reduce-motion) .view.active .rankings-panel:hover,
+  body:not(.reduce-motion) .view.active .practice-pack-card:hover,
+  body:not(.reduce-motion) .view.active .answer-reveal-panel:hover,
+  body:not(.reduce-motion) #party-room .planet-console-card:hover {
+    transform: perspective(1100px) translateY(-2px) rotateX(.35deg) translateZ(2px);
+    box-shadow: 0 15px 34px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  body:not(.reduce-motion) .button:not(:disabled):hover,
+  body:not(.reduce-motion) .planet-leave-button:hover {
+    filter: brightness(1.08);
+  }
+}
+body:not(.reduce-motion) #party-room .planet-earth,
+body:not(.reduce-motion) #orb-stage .humanity-3d-canvas {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+#party-room .planet-arena,
+#orb-stage {
+  perspective: 1100px;
+}
+#orb-stage .orb-player-marker {
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 8px 7px rgba(0,0,0,.22));
+}
+@media (prefers-reduced-motion: reduce) {
+  body .game-panel,
+  body .side-card,
+  body .rankings-panel,
+  body .practice-pack-card,
+  body .answer-reveal-panel,
+  body #party-room .planet-console-card {
+    transition: none !important;
+  }
+}
