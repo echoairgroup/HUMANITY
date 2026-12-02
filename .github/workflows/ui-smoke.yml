@@ -49,8 +49,7 @@ jobs:
             const deadline = Date.now() + 180000;
             const expectedAssets = [
               'humanity-3d-depth.css?v=2',
-              'globe-rush-3d-runtime.js?v=2',
-              'planet-surface-noise.svg'
+              'globe-rush-3d-runtime.js?v=2'
             ];
             const siteUrl = 'https://echoairgroup.github.io/HUMANITY/';
             while (Date.now() < deadline) {
@@ -62,8 +61,22 @@ jobs:
                 if (response.ok) {
                   const html = await response.text();
                   if (expectedAssets.every(asset => html.includes(asset))) {
-                    core.info('GitHub Pages is serving the updated HUMANITY 3D assets for ' + expectedSha + '.');
-                    return;
+                    const [cssResponse, runtimeResponse, textureResponse] = await Promise.all([
+                      fetch(siteUrl + 'humanity-3d-depth.css?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'globe-rush-3d-runtime.js?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'planet-surface-noise.svg?deployment=' + expectedSha, { cache: 'no-store' })
+                    ]);
+                    if (cssResponse.ok && runtimeResponse.ok && textureResponse.ok) {
+                      const [cssText, runtimeText, textureText] = await Promise.all([
+                        cssResponse.text(), runtimeResponse.text(), textureResponse.text()
+                      ]);
+                      if (cssText.includes('planet-surface-noise.svg') &&
+                          runtimeText.includes('getDiagnostics') &&
+                          textureText.includes('feTurbulence')) {
+                        core.info('GitHub Pages is serving the updated HUMANITY 3D assets for ' + expectedSha + '.');
+                        return;
+                      }
+                    }
                   }
                 }
               } catch (error) {
