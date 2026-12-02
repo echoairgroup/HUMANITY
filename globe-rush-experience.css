@@ -206,6 +206,31 @@
 #orb-stage .orb-player-marker.is-happy .orb-player-avatar {
   animation: humanity-planet-celebrate .55s cubic-bezier(.2,.8,.2,1);
 }
+#orb-stage.match-intro > .humanity-3d-canvas {
+  animation: humanity-orbit-intro .95s cubic-bezier(.16,.76,.25,1);
+}
+#orb-stage.match-intro .orb-live-hud {
+  animation: humanity-status-intro .55s cubic-bezier(.16,.76,.25,1);
+}
+#orb-stage.final-orbit > .humanity-3d-canvas {
+  filter: saturate(1.18) brightness(1.07);
+}
+#orb-stage.final-orbit .orb-player-marker.is-holder .orb-player-avatar {
+  filter: drop-shadow(0 0 13px rgba(255, 202, 119, .78));
+}
+#orb-stage.final-orbit .orb-live-hud > span:first-child {
+  border-color: rgba(246, 190, 107, .72);
+  color: #ffe0ad;
+}
+@keyframes humanity-orbit-intro {
+  0% { opacity: .18; transform: scale(.86); }
+  70% { opacity: 1; transform: scale(1.025); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes humanity-status-intro {
+  0% { opacity: 0; transform: translate(-50%, -8px); }
+  100% { opacity: 1; transform: translate(-50%, 0); }
+}
 @keyframes humanity-planet-celebrate {
   0%,100% { transform: translate3d(0,0,12px) scale(1); }
   38% { transform: translate3d(0,-13px,28px) scale(1.13) rotate(7deg); }
