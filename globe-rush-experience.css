@@ -312,21 +312,19 @@
 
 #party-room .orb-event-feed {
   position: absolute;
-  z-index: 13;
-  left: 50%;
-  bottom: 37px;
-  width: min(90%, 520px);
-  transform: translateX(-50%);
-  color: #c8dff0;
-  font: 13px 'VT323', monospace;
-  letter-spacing: .04em;
-  text-align: center;
-  text-shadow: 0 2px 6px #041226;
-  pointer-events: none;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 #party-room .orb-event-feed:empty { display: none; }
 
 @media (max-width: 700px) {
+  #orb-stage .rush-stage-kicker { display: none !important; }
   .orb-live-hud { top: 8px; gap: 4px; max-width: calc(100% - 14px); }
   .orb-live-hud > span { min-height: 22px; padding: 3px 5px; font-size: 9px; }
   .orb-live-hud strong { font-size: 13px; }
@@ -337,6 +335,7 @@
   #party-room .orb-event-feed { bottom: 28px; font-size: 11px; }
 }
 @media (max-width: 420px) {
+  #orb-stage .rush-stage-kicker { display: none !important; }
   .orb-live-hud > span:last-child { display: none; }
   #view-party .join-tool #watch-room { grid-column: 2 / 4; width: 100%; }
 }
