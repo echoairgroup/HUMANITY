@@ -204,3 +204,46 @@ body:not(.reduce-motion) #orb-stage .humanity-3d-canvas {
     transition: none !important;
   }
 }
+
+
+/* Small decorative worlds receive the same surface treatment as the main planets. */
+#view-party .preview-globe,
+#party-room .planet-moon,
+#view-party .preview-mini-moon {
+  isolation: isolate;
+  overflow: hidden;
+}
+#view-party .preview-globe::after,
+#party-room .planet-moon::after,
+#view-party .preview-mini-moon::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse at 27% 20%, rgba(255,255,255,.3), transparent 30%),
+    var(--humanity-surface-texture);
+  background-size: 100% 100%, 92px 92px;
+  background-repeat: no-repeat, repeat;
+  mix-blend-mode: soft-light;
+  opacity: .68;
+}
+#party-room .planet-floating-island {
+  filter: saturate(.9) drop-shadow(0 8px 8px rgba(0,0,0,.24));
+}
+#party-room .planet-floating-island::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--humanity-surface-texture);
+  background-size: 80px 80px;
+  mix-blend-mode: soft-light;
+  opacity: .34;
+}
+#view-daily .atlas-planet-ring {
+  z-index: 2;
+  filter: drop-shadow(0 4px 5px rgba(0,0,0,.22));
+}
