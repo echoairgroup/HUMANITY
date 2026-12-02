@@ -360,7 +360,7 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
   }
 
 
-  function roomState(room, viewerId) {
+  function roomState(room, viewerId, spectatorId) {
     const remaining = room.timerEndsAt ? Math.max(0, room.timerEndsAt - Date.now()) : null;
     return {
       type: 'room_state',
@@ -372,6 +372,8 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
       variant: room.variant || 'classic',
       winningTeam: room.winningTeam || null,
       phase: room.phase,
+      spectatorCount: room.spectators ? room.spectators.size : 0,
+      viewerIsSpectator: Boolean(spectatorId),
       round: room.round,
       category: room.category ? {
         id: room.category.id,
@@ -418,12 +420,18 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
 
   function broadcastState(room) {
     for (const player of room.players) {
-      safeSend(player.socket, roomState(room, player.id));
+      safeSend(player.socket, roomState(room, player.id, null));
+    }
+    for (const spectator of room.spectators ? room.spectators.values() : []) {
+      safeSend(spectator.socket, roomState(room, null, spectator.id));
     }
   }
 
   function broadcast(room, payload) {
     for (const player of room.players) safeSend(player.socket, payload);
+    for (const spectator of room.spectators ? room.spectators.values() : []) {
+      safeSend(spectator.socket, payload);
+    }
   }
 
   function sendError(socket, message, code) {
@@ -448,6 +456,7 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
       hostId: host.id,
       phase: 'lobby',
       players: [host],
+      spectators: new Map(),
       createdAt: Date.now(),
       lastActivityAt: Date.now(),
       round: 0,
@@ -480,8 +489,9 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
 
   function openPublicRooms() {
     return [...rooms.values()]
-      .filter(room => room.visibility === 'public' && room.phase === 'lobby' && room.players.length < room.capacity)
-      .sort((a, b) => b.createdAt - a.createdAt)
+      .filter(room => room.visibility === 'public' &&
+        ((room.phase === 'lobby' && room.players.length < room.capacity) || room.phase === 'playing'))
+      .sort((a, b) => (a.phase === 'playing' ? -1 : 1) - (b.phase === 'playing' ? -1 : 1) || b.createdAt - a.createdAt)
       .slice(0, 30)
       .map(room => ({
         code: room.code,
@@ -489,6 +499,8 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
         group: room.group === 'flex' ? room.capacity + '-player flexible match' : (GROUPS[room.group] ? GROUPS[room.group].label : 'Open room'),
         variant: room.variant || 'classic',
         players: room.players.length,
+        spectators: room.spectators ? room.spectators.size : 0,
+        phase: room.phase,
         minimum: room.targetMin,
         capacity: room.capacity,
         ratingEnabled: room.mode === 'ranked',
@@ -901,6 +913,12 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
     context.lastActionAt = now;
     sockets.set(socket, context);
 
+    if (context.spectatorId) {
+      if (message.type === 'leave_room') removeSpectator(socket);
+      else sendError(socket, 'Spectator mode is read-only. Join a room to play.', 'spectator_read_only');
+      return;
+    }
+
     if (message.type === 'quick_play' || message.type === 'ranked_queue') {
       await joinQueue(socket, {
         ...message,
@@ -969,6 +987,39 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
       ownContext.playerId = player.id;
       sockets.set(socket, ownContext);
       safeSend(socket, { type: 'joined', roomCode: room.code, playerId: player.id, resumeToken: player.resumeToken, reconnected: true });
+      broadcastState(room);
+      return;
+    }
+
+    if (message.type === 'spectate_room') {
+      const room = findRoom(message.code);
+      if (!room || !['playing', 'finished'].includes(room.phase)) {
+        sendError(socket, 'That match is not live or is no longer available to watch.', 'match_unavailable');
+        return;
+      }
+      room.spectators = room.spectators || new Map();
+      if (room.spectators.size >= 24) {
+        sendError(socket, 'This match has reached its spectator limit.', 'spectator_limit');
+        return;
+      }
+      const spectator = {
+        id: crypto.randomUUID(),
+        nickname: cleanName(message.nickname) || 'Orbit Viewer',
+        socket,
+        connectedAt: now
+      };
+      room.spectators.set(spectator.id, spectator);
+      context.roomCode = room.code;
+      context.spectatorId = spectator.id;
+      delete context.playerId;
+      sockets.set(socket, context);
+      room.lastActivityAt = now;
+      safeSend(socket, {
+        type: 'joined',
+        roomCode: room.code,
+        playerId: null,
+        spectator: true
+      });
       broadcastState(room);
       return;
     }
@@ -1208,6 +1259,22 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
     }
   }
 
+  function removeSpectator(socket) {
+    const context = sockets.get(socket);
+    if (!context || !context.spectatorId || !context.roomCode) return false;
+    const room = rooms.get(context.roomCode);
+    const spectator = room && room.spectators && room.spectators.get(context.spectatorId);
+    if (!room || !spectator || spectator.socket !== socket) {
+      sockets.delete(socket);
+      return false;
+    }
+    room.spectators.delete(context.spectatorId);
+    sockets.delete(socket);
+    room.lastActivityAt = Date.now();
+    broadcastState(room);
+    return true;
+  }
+
   function roomForSocket(socket) {
     const context = sockets.get(socket);
     if (!context || !context.roomCode || !context.playerId) return null;
@@ -1313,6 +1380,18 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
         }
         if (!player.socket && player.disconnectedAt && now - player.disconnectedAt >= RECONNECT_GRACE_MS) {
           removeDisconnectedPlayer(room, player.id);
+        }
+      }
+      for (const spectator of [...(room.spectators ? room.spectators.values() : [])]) {
+        const spectatorContext = sockets.get(spectator.socket) || {};
+        const lastHeartbeatAt = Number(spectatorContext.lastHeartbeatAt || spectator.connectedAt || now);
+        if (!spectator.socket || spectator.socket.readyState !== WebSocket.OPEN ||
+            now - lastHeartbeatAt > APP_HEARTBEAT_TIMEOUT_MS) {
+          const staleSocket = spectator.socket;
+          if (staleSocket) removeSpectator(staleSocket);
+          if (staleSocket) {
+            try { staleSocket.terminate(); } catch (_) { /* already closed */ }
+          }
         }
       }
       if (!rooms.has(code)) continue;
@@ -1426,6 +1505,11 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
       });
     });
     socket.on('close', () => {
+      const context = sockets.get(socket) || {};
+      if (context.spectatorId) {
+        removeSpectator(socket);
+        return;
+      }
       // A disconnected player stays in their seat briefly so a reconnect can be added later.
       const membership = roomForSocket(socket);
       if (membership && membership.player.socket === socket) {
