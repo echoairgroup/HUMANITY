@@ -31,7 +31,7 @@
     questionIndex: 0, question: null, pendingNextIndex: null,
     provisionalScore: 0, timer: null, secondsLeft: 25, dailyDeadlineAt: 0,
     dailySubmitting: false, dailyExpiryPending: false, hintUsed: false,
-    ws: null, wsPending: null, room: null, roomCode: null, playerId: null,
+    ws: null, wsPending: null, room: null, roomCode: null, playerId: null, isSpectator: false,
     resumeToken: sessionStorage.getItem('humanity-room-resume-token') || '',
     reconnectAttempts: 0, reconnectTimer: null, isLeavingRoom: false, profileStats: null,
     wsHeartbeatTimer: null, wsHeartbeatSocket: null,
@@ -1628,7 +1628,7 @@
     badge.textContent = label;
   }
   function schedulePartyReconnect() {
-    if (state.isLeavingRoom || !state.roomCode || !state.resumeToken || state.reconnectTimer) return;
+    if (state.isLeavingRoom || !state.roomCode || (!state.isSpectator && !state.resumeToken) || state.reconnectTimer) return;
     if (state.reconnectAttempts >= 8) {
       setPartyConnectionStatus('offline', 'RECONNECT FAILED');
       toast('Globe Rush could not reconnect. Your room may still be available for a short time.');
@@ -1641,7 +1641,9 @@
     state.reconnectTimer = setTimeout(() => {
       state.reconnectTimer = null;
       if (state.isLeavingRoom || !state.roomCode || !state.resumeToken) return;
-      connectSocket({ type: 'reconnect', code: state.roomCode, resumeToken: state.resumeToken });
+      connectSocket(state.isSpectator
+        ? { type: 'spectate_room', code: state.roomCode, nickname: nickname() }
+        : { type: 'reconnect', code: state.roomCode, resumeToken: state.resumeToken });
     }, delay);
   }
   function connectSocket(action) {
@@ -1676,7 +1678,7 @@
       }
       if (state.ws !== socket) return;
       state.ws = null;
-      if (state.roomCode && state.resumeToken && !state.isLeavingRoom) {
+      if (state.roomCode && (state.resumeToken || state.isSpectator) && !state.isLeavingRoom) {
         setPartyConnectionStatus('reconnecting', 'CONNECTION LOST');
         schedulePartyReconnect();
       }
@@ -1696,16 +1698,23 @@
       if (state.wsPending) { const pending = state.wsPending; state.wsPending = null; sendSocket(pending); }
     } else if (message.type === 'joined') {
       const wasReconnect = Boolean(message.reconnected || message.migrated);
+      const wasSpectator = Boolean(message.spectator);
+      state.isSpectator = wasSpectator;
       if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
       state.reconnectTimer = null;
       state.reconnectAttempts = 0;
       state.isLeavingRoom = false;
       playSound(wasReconnect ? 'toggle' : 'join');
       state.roomCode = message.roomCode;
-      state.playerId = message.playerId;
-      state.resumeToken = message.resumeToken || state.resumeToken;
-      sessionStorage.setItem('humanity-room-code', state.roomCode);
-      if (state.resumeToken) sessionStorage.setItem('humanity-room-resume-token', state.resumeToken);
+      state.playerId = wasSpectator ? null : message.playerId;
+      state.resumeToken = wasSpectator ? '' : (message.resumeToken || state.resumeToken);
+      if (wasSpectator) {
+        sessionStorage.removeItem('humanity-room-code');
+        sessionStorage.removeItem('humanity-room-resume-token');
+      } else {
+        sessionStorage.setItem('humanity-room-code', state.roomCode);
+        if (state.resumeToken) sessionStorage.setItem('humanity-room-resume-token', state.resumeToken);
+      }
       setPartyConnectionStatus('live', wasReconnect ? 'CONNECTION RESTORED' : 'LIVE CONNECTION');
       $('#room-code-display').textContent = message.roomCode;
       $('#planet-room-code').textContent = message.roomCode;
@@ -1725,6 +1734,7 @@
       if (wasReconnect) toast(message.migrated ? 'Your queue moved to a smaller match.' : 'You are back in your Globe Rush room.');
     } else if (message.type === 'room_state') {
       const previousRoom = state.room;
+      state.isSpectator = Boolean(message.viewerIsSpectator || state.isSpectator);
       state.room = message;
       renderRoomState(message, previousRoom);
     } else if (message.type === 'queue_adjusted') {
@@ -1763,6 +1773,14 @@
         $('#rush-answer').value = '';
         clearPartySuggestion();
       }
+      const eventFeed = $('#orb-event-feed');
+      if (eventFeed) eventFeed.textContent = message.nickname + ' passed the Orb with ' + message.answer +
+        ' · +' + message.points + ' POINTS' + (message.gainedHeart ? ' · BONUS HEART!' : '');
+      const marker = [...document.querySelectorAll('#orb-player-field .orb-player-marker')].find(item => item.dataset.playerId === String(message.playerId));
+      if (marker) {
+        marker.classList.add('is-happy');
+        setTimeout(() => marker.classList.remove('is-happy'), 1050);
+      }
       playSound('orb-pass');
       if (message.gainedHeart) playSound('power-up');
     } else if (message.type === 'orb_overload') {
@@ -1771,7 +1789,13 @@
       stage.classList.remove('pressure', 'warning', 'critical');
       stage.style.setProperty('--orb-scale', '1.42');
       stage.classList.add('overload');
+      if (window.HumanityGlobeRush3D) window.HumanityGlobeRush3D.explode();
+      const hitMarker = [...document.querySelectorAll('#orb-player-field .orb-player-marker')].find(item =>
+        item.dataset.playerId === String(message.playerId || (state.room && state.room.currentHolderId) || ''));
+      if (hitMarker) hitMarker.classList.add('is-hit');
+      $('#orb-event-feed').textContent = message.nickname + ' held the Atlas Orb at overload.';
       state.orbOverloadTimer = setTimeout(() => {
+        if (hitMarker) hitMarker.classList.remove('is-hit');
         stage.classList.remove('overload');
         stage.style.setProperty('--orb-scale', '1');
         state.orbOverloadTimer = null;
@@ -1816,7 +1840,7 @@
       const didWin = message.results.variant === 'team-rush'
         ? Boolean(localPlayer && localPlayer.team && localPlayer.team === message.results.winningTeam)
         : Boolean(localPlayer && localPlayer.nickname === message.results.winner);
-      playSound(didWin ? 'victory' : 'defeat');
+      if (!state.isSpectator) playSound(didWin ? 'victory' : 'defeat');
       state.result = message.results;
       renderPartyResults(message.results);
       if (state.token) loadProfile(true);
@@ -1879,6 +1903,7 @@
       const angle = -Math.PI / 2 + Math.PI / count + (Math.PI * 2 * index / count);
       return { x: 50 + Math.cos(angle) * 34, y: 50 + Math.sin(angle) * 29 };
     });
+    const maxLives = Math.max(1, Number(room.settings?.maxLives || 3));
     field.innerHTML = players.map((player, index) => {
       const holder = player.id === room.currentHolderId || player.isHolder;
       const eliminated = player.alive === false;
@@ -1887,14 +1912,19 @@
       const depth = Math.round((positions[index].y - 50) * 2.2);
       const floatDelay = (index * -0.37).toFixed(2);
       const floatDuration = (3.4 + (index % 4) * 0.35).toFixed(2);
+      const hearts = Math.max(0, Number(player.hearts) || 0);
+      const teamClass = player.team === 'nova' ? ' team-nova' : player.team === 'terra' ? ' team-terra' : '';
       return '<div class="orb-player-marker' + (holder ? ' is-holder' : '') +
-        (eliminated ? ' is-out' : '') + '" style="left:' + positions[index].x.toFixed(2) +
+        (eliminated ? ' is-out' : '') + teamClass + '" data-player-id="' + esc(player.id) +
+        '" style="left:' + positions[index].x.toFixed(2) +
         '%;top:' + positions[index].y.toFixed(2) + '%;--player-depth:' + depth +
         'px;--float-delay:' + floatDelay + 's;--float-duration:' + floatDuration +
         's" title="' + esc(player.nickname) +
         (holder ? ' — current turn' : '') + '">' +
         '<span class="orb-player-avatar planet-avatar planet-avatar-' + planetAvatarKey(player.avatarKey) +
-        '" aria-hidden="true"><i class="orb-player-gloss"></i></span>' +
+        '" aria-hidden="true"><i class="orb-player-gloss"></i><span class="orb-player-face"><i></i><i></i><b></b></span></span>' +
+        '<span class="orb-player-hearts" aria-label="' + hearts + ' of ' + maxLives + ' hearts">' +
+        '♥'.repeat(hearts) + '♡'.repeat(Math.max(0, maxLives - hearts)) + '</span>' +
         '<span class="orb-player-copy"><b>' + esc(player.nickname) + '</b><small>' + label +
         '</small></span></div>';
     }).join('');
@@ -1937,6 +1967,7 @@
     const lobby = room.phase === 'lobby';
     const playing = room.phase === 'playing';
     const finished = room.phase === 'finished';
+    state.isSpectator = Boolean(room.viewerIsSpectator || state.isSpectator);
     $('#room-lobby-state').hidden = !lobby;
     $('#room-game-state').hidden = !playing;
     $('#room-results-state').hidden = !finished;
@@ -1944,6 +1975,14 @@
     const hostIsYou = room.players.some(player => player.isYou && player.isHost);
     $('#room-status-label').textContent = lobby ? 'ROOM OPEN · READY TO EXPLORE' : 'GLOBE RUSH · ' + (playing ? 'IN PROGRESS' : 'RESULTS');
     $('#lobby-seat-count').textContent = room.players.length + ' / ' + capacity + ' PLAYERS';
+    const aliveCount = room.players.filter(player => player.alive !== false).length;
+    $('#orb-hud-alive').textContent = String(aliveCount);
+    $('#orb-hud-turn').textContent = String(room.turnNumber || 1).padStart(2, '0');
+    $('#orb-hud-status').textContent = state.isSpectator ? 'SPECTATING LIVE' : finished ? 'MATCH COMPLETE' : 'LIVE MATCH';
+    $('#orb-hud-watch-count').textContent = String(room.spectatorCount || 0);
+    $('#orb-hud-watchers').hidden = !(Number(room.spectatorCount) > 0);
+    $('#spectator-banner').hidden = !state.isSpectator;
+    $('#room-chat-form').hidden = state.isSpectator;
     $('#planet-room-code').textContent = room.code;
     $('#planet-capacity').textContent = 'UP TO ' + capacity;
     const settings = room.settings || {};
@@ -2024,14 +2063,21 @@
     renderRoomChat(room.chatMessages || []);
     if (playing && room.category) {
       renderOrbCrew(room);
+      if (window.HumanityGlobeRush3D) {
+        if (previousRoom && previousRoom.phase === 'playing' &&
+            previousRoom.currentHolderId && room.currentHolderId &&
+            previousRoom.currentHolderId !== room.currentHolderId) {
+          window.HumanityGlobeRush3D.pass(previousRoom.currentHolderId, room.currentHolderId);
+        } else {
+          window.HumanityGlobeRush3D.setHolder(room.currentHolderId);
+        }
+      }
       $('#rush-round').textContent = String(room.round).padStart(2, '0');
       $('#rush-turn').textContent = String(room.turnNumber || 1).padStart(2, '0');
       $('#rush-category').textContent = room.category.prompt || room.category.title;
       const fuseDescription = room.variant === 'survival'
-        ? 'SURVIVAL · ' + String(room.currentDifficulty || 'easy').toUpperCase() + ' difficulty · ' + Number(room.timerDurationMs || 22000) / 1000 + ' seconds'
-        : (Number(room.settings?.turnDurationSeconds) > 0
-          ? 'A shared ' + Number(room.settings.turnDurationSeconds) + '-second fuse'
-          : 'One shared random 10–30 second fuse');
+        ? 'SURVIVAL · ' + String(room.currentDifficulty || 'easy').toUpperCase() + ' difficulty · a tightening hidden fuse'
+        : 'One hidden shared fuse';
       const categoryNote = room.category.note ? ' ' + room.category.note : '';
       const modeNote = room.variant === 'team-rush' ? ' Team Rush · Team Nova vs Team Terra. Keep your teammates in orbit.' : room.variant === 'survival' ? ' Every two rounds the fuse gets shorter and question difficulty rises.' : '';
       $('#rush-note').textContent = fuseDescription +
@@ -2060,12 +2106,14 @@
       const me = room.players.find(player => player.isYou);
       const previousMe = previousRoom && previousRoom.players && previousRoom.players.find(player => player.isYou);
       const holding = Boolean(me && me.isHolder && me.alive);
-      $('#rush-answer-area').hidden = false;
+      $('#rush-answer-area').hidden = state.isSpectator;
+      $('#rush-answer').disabled = state.isSpectator || !me || !me.alive;
       const holder = room.players.find(player => player.id === room.currentHolderId);
       $('#orb-holder-label').textContent = holder ? 'THE ORB IS WITH ' + holder.nickname.toUpperCase() : 'THE ORB IS MOVING';
-      $('#rush-answer').disabled = !me || !me.alive;
-      $('#rush-answer').placeholder = holding ? 'Your turn — press Enter…' : 'Prepare your next answer…';
-      $('#rush-submit').disabled = !holding;
+      $('#rush-answer').disabled = state.isSpectator || !me || !me.alive;
+      $('#rush-answer').placeholder = state.isSpectator ? 'Spectator mode · read only' :
+        holding ? 'Your turn — press Enter…' : 'Prepare your next answer…';
+      $('#rush-submit').disabled = state.isSpectator || !holding;
       $('#rush-submit').innerHTML = holding
         ? 'PASS THE ORB <span aria-hidden="true">↗</span>'
         : 'READY FOR YOUR TURN';
@@ -2099,9 +2147,14 @@
       playSound(seconds <= 2 ? 'critical' : 'warning');
     }
     const progress = Math.max(0, Math.min(100, (remaining / duration) * 100));
-    $('#rush-seconds').textContent = String(seconds);
-    $('#rush-timer-label').textContent = 'SHARED FUSE';
-    $('#rush-timer').setAttribute('aria-label', 'Shared fuse: ' + seconds + ' seconds remaining');
+    $('#rush-seconds').textContent = '●';
+    $('#rush-timer-label').textContent = seconds <= 5 ? 'FUSE PRESSURE' : 'FUSE ACTIVE';
+    $('#rush-timer').setAttribute('aria-label', 'A hidden shared fuse is running. The timer never pauses when the Orb moves.');
+    if (window.HumanityGlobeRush3D) window.HumanityGlobeRush3D.setPressure(remaining, duration);
+    const holderMarkerId = String(holderId || '');
+    document.querySelectorAll('#orb-player-field .orb-player-marker').forEach(marker => {
+      marker.classList.toggle('is-nervous', seconds <= 5 && marker.dataset.playerId === holderMarkerId);
+    });
     $('#rush-timer-fill').style.width = progress + '%';
     $('#rush-timer').classList.toggle('urgent', seconds <= 4);
 
@@ -2123,7 +2176,6 @@
 
     const holder = state.room && state.room.players.find(player => player.id === holderId);
     if (holder) {
-      $('#rush-timer-label').textContent = 'SHARED FUSE';
       $('#orb-holder-label').textContent = holder.isYou
         ? 'THE ORB IS WITH YOU'
         : 'THE ORB IS WITH ' + holder.nickname.toUpperCase();
@@ -2186,12 +2238,47 @@
     const teamSummary = Array.isArray(results.teams) && results.teams.length
       ? '<div class="final-team-summary">' + results.teams.map(team => '<div class="final-team-row ' + (team.id === results.winningTeam ? 'winner' : '') + '"><b>' + esc(team.name) + '</b><span>' + number.format(team.score) + ' pts</span><small>' + team.alive + ' in orbit</small></div>').join('') + '</div>'
       : '';
-    $('#rush-final-ranking').innerHTML = teamSummary + results.ranking.map(row =>
+    const ranking = Array.isArray(results.ranking) ? results.ranking : [];
+    $('#rush-final-ranking').innerHTML = teamSummary + ranking.map(row =>
       '<div class="final-ranking-row ' + (row.isWinner ? 'winner' : '') + '">' +
       '<span>' + String(row.rank).padStart(2, '0') + '</span><strong>' + esc(row.nickname) +
       '</strong><b>' + number.format(row.score) + ' pts</b><small>' + '♥'.repeat(row.hearts) + '</small></div>'
     ).join('');
-    $('#room-rematch').hidden = !(state.room && state.room.players.some(player => player.isYou && player.isHost));
+    const topScore = ranking.reduce((maximum, row) => Math.max(maximum, Number(row.score) || 0), 0);
+    const topExplorers = ranking.filter(row => Number(row.score) === topScore);
+    const topLabel = topExplorers.length > 1 ? topExplorers.map(row => esc(row.nickname)).join(' · ') :
+      (topExplorers[0] ? esc(topExplorers[0].nickname) : 'No score recorded');
+    const awards = [
+      { title: 'TOP DISCOVERER', name: topLabel, detail: number.format(topScore) + ' Discovery Points' },
+      { title: results.variant === 'team-rush' ? 'TEAM CHAMPIONS' : 'LAST IN ORBIT',
+        name: esc(results.winner || 'No winner'), detail: results.variant === 'team-rush' ? 'The surviving team' : 'Globe Rush winner' }
+    ];
+    $('#rush-awards').innerHTML = awards.map(award =>
+      '<article class="rush-award-card"><span>' + award.title + '</span><strong>' + award.name +
+      '</strong><small>' + award.detail + '</small></article>'
+    ).join('');
+    const resultsState = $('#room-results-state');
+    resultsState.classList.remove('is-celebrating');
+    if (state.animations && !state.isSpectator) {
+      const scene = resultsState.querySelector('.results-orbit-scene');
+      if (scene) {
+        scene.querySelectorAll('.confetti').forEach(item => item.remove());
+        for (let index = 0; index < 22; index += 1) {
+          const confetti = document.createElement('span');
+          confetti.className = 'results-spark confetti';
+          confetti.style.left = (5 + Math.random() * 90).toFixed(1) + '%';
+          confetti.style.top = (5 + Math.random() * 40).toFixed(1) + '%';
+          confetti.style.setProperty('--spark-hue', String(175 + Math.round(Math.random() * 90)));
+          confetti.style.setProperty('--spark-drift', Math.round((Math.random() - .5) * 110) + 'px');
+          scene.appendChild(confetti);
+          setTimeout(() => confetti.remove(), 1800);
+        }
+      }
+      void resultsState.offsetWidth;
+      resultsState.classList.add('is-celebrating');
+    }
+    $('#room-rematch').hidden = state.isSpectator ||
+      !(state.room && state.room.players.some(player => player.isYou && player.isHost));
     loadPartyMiniRanking();
   }
   function resetRoomUI() {
@@ -2200,7 +2287,7 @@
     state.roomLaunchTimer = null;
     clearGlobeRushEffects();
     clearPartySuggestion();
-    state.room = null; state.roomCode = null; state.playerId = null; state.resumeToken = ''; state.result = null;
+    state.room = null; state.roomCode = null; state.playerId = null; state.resumeToken = ''; state.result = null; state.isSpectator = false;
     state.isLeavingRoom = true;
     state.reconnectAttempts = 0;
     if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
@@ -2286,12 +2373,18 @@
         list.innerHTML = '<div class="empty-room-note">No public rooms right now. Start Quick Play or host a private room.</div>';
         return;
       }
-      list.innerHTML = result.rooms.map(room =>
-        '<div class="public-room-row"><div><strong>' + esc(room.code) + '</strong><small>' +
-        esc(room.group) + ' · ' + room.players + '/' + room.capacity + ' explorers · ' + esc(room.variant || 'classic').toUpperCase() + ' · ' +
-        (room.ratingEnabled ? 'RATED' : 'CASUAL') + ' · ' + esc(room.settings?.difficulty || 'normal') + '</small></div>' +
-        '<button type="button" data-join-room="' + esc(room.code) + '">Join ↗</button></div>'
-      ).join('');
+      list.innerHTML = result.rooms.map(room => {
+        const playing = room.phase === 'playing';
+        return '<div class="public-room-row"><div><strong>' + esc(room.code) + '</strong><small>' +
+          esc(room.group) + ' · ' + room.players + '/' + room.capacity + ' explorers · ' +
+          esc(room.variant || 'classic').toUpperCase() + ' · ' + (room.ratingEnabled ? 'RATED' : 'CASUAL') +
+          ' · ' + esc(room.settings?.difficulty || 'normal') +
+          (playing ? ' · ' + Number(room.spectators || 0) + ' watching' : '') + '</small></div>' +
+          (playing
+            ? '<button type="button" data-watch-room="' + esc(room.code) + '">Watch live ↗</button>'
+            : '<button type="button" data-join-room="' + esc(room.code) + '">Join ↗</button>') +
+          '</div>';
+      }).join('');
     }).catch(() => { $('#open-rooms-list').innerHTML = '<div class="empty-room-note">Open rooms are temporarily unavailable.</div>'; });
   }
   async function loadOnlinePlayers() {
@@ -2621,9 +2714,13 @@
       const inviteUrl = new URL(location.href);
       inviteUrl.hash = 'party';
       inviteUrl.searchParams.set('room', state.roomCode);
+      const liveMatch = Boolean(state.room && state.room.phase === 'playing');
+      if (liveMatch) inviteUrl.searchParams.set('watch', '1');
+      else inviteUrl.searchParams.delete('watch');
       const shareData = {
-        title: 'Join my HUMANITY Globe Rush room',
-        text: 'Join my Globe Rush room in HUMANITY. Room code: ' + state.roomCode,
+        title: liveMatch ? 'Watch my HUMANITY Globe Rush match' : 'Join my HUMANITY Globe Rush room',
+        text: (liveMatch ? 'Watch our live Globe Rush match' : 'Join my Globe Rush room') +
+          ' in HUMANITY. Room code: ' + state.roomCode,
         url: inviteUrl.toString()
       };
       try {
@@ -2702,9 +2799,12 @@
       $('#rush-feedback').classList.remove('success');
     });
     $('#open-rooms-list').addEventListener('click', event => {
+      const watchButton = event.target.closest('[data-watch-room]');
+      if (watchButton) { watchRoom(watchButton.dataset.watchRoom); return; }
       const button = event.target.closest('[data-join-room]');
       if (button) joinRoom(button.dataset.joinRoom);
     });
+    $('#watch-room').addEventListener('click', () => watchRoom($('#join-code').value));
     $('#ranking-tabs').addEventListener('click', event => {
       const button = event.target.closest('[data-period]');
       if (button) loadRankings(button.dataset.period);
@@ -2716,6 +2816,7 @@
     });
   }
   function joinRoom(code) {
+    state.isSpectator = false;
     const clean = String(code || '').trim().toUpperCase();
     if (!/^[A-HJ-NP-Z2-9]{6}$/.test(clean)) { toast('Enter a valid six-character room code.'); return; }
     connectSocket({
@@ -2723,10 +2824,18 @@
       avatarKey: selectedPlanetAvatar(), token: state.token || undefined
     });
   }
+  function watchRoom(code) {
+    const clean = String(code || '').trim().toUpperCase();
+    if (!/^[A-HJ-NP-Z2-9]{6}$/.test(clean)) { toast('Enter a valid six-character room code to watch.'); return; }
+    state.isSpectator = true;
+    setView('party');
+    connectSocket({ type: 'spectate_room', code: clean, nickname: nickname() });
+  }
   async function bootstrap() {
     const params = new URLSearchParams(location.search);
     const oauthToken = params.get('session');
     const inviteRoomCode = params.get('room');
+    const watchInvite = params.get('watch') === '1';
     if (oauthToken) {
       state.token = oauthToken;
       localStorage.setItem('humanity-session-token', oauthToken);
@@ -2754,7 +2863,8 @@
     else setView('daily');
     if (inviteRoomCode && /^[A-HJ-NP-Z2-9]{6}$/i.test(inviteRoomCode)) {
       $('#join-code').value = inviteRoomCode.toUpperCase();
-      joinRoom(inviteRoomCode);
+      if (watchInvite) watchRoom(inviteRoomCode);
+      else joinRoom(inviteRoomCode);
     }
     if (state.player) {
       $('#account-signed-out').hidden = true;
