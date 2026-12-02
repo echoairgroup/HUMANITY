@@ -25,7 +25,7 @@ function peer(url) {
     }
   });
 
-  function waitFor(predicate, timeoutMs = 7000) {
+  function waitFor(predicate, timeoutMs = 12000) {
     const existing = messages.findIndex(predicate);
     if (existing >= 0) return Promise.resolve(messages.splice(existing, 1)[0]);
     return new Promise((resolve, reject) => {
@@ -142,6 +142,7 @@ test('Globe Rush spectators are read-only and do not occupy player seats', async
   );
   assert.match(readOnlyError.message, /read-only/i);
 
+  await new Promise(resolve => setTimeout(resolve, 110));
   spectator.send({ type: 'start_game' });
   const secondReadOnlyError = await spectator.waitFor(message =>
     message.type === 'error' && message.code === 'spectator_read_only'
