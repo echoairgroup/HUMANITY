@@ -1773,9 +1773,8 @@
         $('#rush-answer').value = '';
         clearPartySuggestion();
       }
-      const eventFeed = $('#orb-event-feed');
-      if (eventFeed) eventFeed.textContent = message.nickname + ' passed the Orb with ' + message.answer +
-        ' · +' + message.points + ' POINTS' + (message.gainedHeart ? ' · BONUS HEART!' : '');
+      showOrbEvent(message.nickname + ' passed the Orb with ' + message.answer +
+        ' · +' + message.points + ' POINTS' + (message.gainedHeart ? ' · BONUS HEART!' : ''));
       const marker = [...document.querySelectorAll('#orb-player-field .orb-player-marker')].find(item => item.dataset.playerId === String(message.playerId));
       if (marker) {
         marker.classList.add('is-happy');
@@ -1793,7 +1792,7 @@
       const hitMarker = [...document.querySelectorAll('#orb-player-field .orb-player-marker')].find(item =>
         item.dataset.playerId === String(message.playerId || (state.room && state.room.currentHolderId) || ''));
       if (hitMarker) hitMarker.classList.add('is-hit');
-      $('#orb-event-feed').textContent = message.nickname + ' held the Atlas Orb at overload.';
+      showOrbEvent(message.nickname + ' held the Atlas Orb at overload.');
       state.orbOverloadTimer = setTimeout(() => {
         if (hitMarker) hitMarker.classList.remove('is-hit');
         stage.classList.remove('overload');
@@ -2211,10 +2210,22 @@
     };
     state.categoryAnnouncementDelayTimer = setTimeout(reveal, reason === 'overload' ? 700 : 0);
   }
+  function showOrbEvent(message) {
+    const feed = $('#orb-event-feed');
+    if (!feed) return;
+    clearTimeout(state.orbEventTimer);
+    feed.textContent = String(message || '');
+    state.orbEventTimer = setTimeout(() => {
+      feed.textContent = '';
+      state.orbEventTimer = null;
+    }, 2600);
+  }
   function clearGlobeRushEffects() {
     clearTimeout(state.categoryAnnouncementTimer);
     clearTimeout(state.categoryAnnouncementDelayTimer);
     clearTimeout(state.orbOverloadTimer);
+    clearTimeout(state.orbEventTimer);
+    state.orbEventTimer = null;
     state.categoryAnnouncementTimer = null;
     state.categoryAnnouncementDelayTimer = null;
     state.orbOverloadTimer = null;
