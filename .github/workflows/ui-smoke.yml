@@ -50,7 +50,7 @@ jobs:
             const deadline = Date.now() + 180000;
             const expectedAssets = [
               'humanity-3d-depth.css?v=3',
-              'globe-rush-3d-runtime.js?v=3'
+              'globe-rush-3d-runtime.js?v=4'
             ];
             const siteUrl = 'https://echoairgroup.github.io/HUMANITY/';
             while (Date.now() < deadline) {
@@ -64,7 +64,7 @@ jobs:
                   if (expectedAssets.every(asset => html.includes(asset))) {
                     const [cssResponse, runtimeResponse, globeResponse, textureResponse] = await Promise.all([
                       fetch(siteUrl + 'humanity-3d-depth.css?v=3&deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'globe-rush-3d-runtime.js?v=3&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'globe-rush-3d-runtime.js?v=4&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'globe.js?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'planet-surface-noise.svg?deployment=' + expectedSha, { cache: 'no-store' })
                     ]);
