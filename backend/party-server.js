@@ -223,7 +223,7 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
 
   async function verifiedStoredPartyWikidataNames(question, row) {
     if (!String(row.approved_by || '').toLowerCase().includes('wikidata')) return null;
-    const entityId = (String(row.source_url || '').match(/Q\\d+/) || [])[0];
+    const entityId = (String(row.source_url || '').match(/Q\d+/) || [])[0];
     if (!entityId) return null;
 
     const cacheKey = partyQuestionKey(question) + ':' + entityId + ':' +
