@@ -869,3 +869,262 @@
   color: #7ae4f3;
   background: #102942;
 }
+
+/* HUMANITY · Globe Rush 3D orbital world */
+/* A shallow perspective stage keeps the original game readable while adding real depth cues. */
+#party-room .planet-arena,
+#party-room .orb-stage {
+  perspective: 1180px;
+  perspective-origin: 50% 45%;
+  transform-style: preserve-3d;
+}
+#party-room .planet-arena { image-rendering: auto; }
+#party-room .planet-earth-wrap,
+#party-room .planet-player-field,
+#party-room .orb-player-field,
+#party-room .orb-player-stream {
+  transform-style: preserve-3d;
+}
+#party-room .planet-earth {
+  transform: translateZ(58px) rotateX(-7deg) rotateY(-9deg);
+  backface-visibility: hidden;
+  filter: saturate(1.16) contrast(1.06);
+}
+#party-room .planet-earth-glint {
+  transform: translateZ(72px);
+  pointer-events: none;
+}
+#party-room .planet-seat {
+  transform: translateZ(var(--seat-depth, 0px));
+  transform-style: preserve-3d;
+  animation: humanity-seat-arrive .55s cubic-bezier(.2,.8,.2,1) both;
+}
+#party-room .planet-seat-avatar {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  margin: 0 0 2px;
+  border: 1px solid rgba(206,239,255,.52);
+  border-radius: 50%;
+  background-clip: padding-box;
+  box-shadow: inset -9px -10px 15px rgba(0,0,0,.4), inset 4px 3px 8px rgba(255,255,255,.16), 0 10px 18px rgba(0,0,0,.34);
+  filter: drop-shadow(0 6px 5px rgba(0,0,0,.28));
+  transform-style: preserve-3d;
+  animation: humanity-seat-globe-float 3.8s ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+}
+#party-room .planet-seat-avatar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 31% 21%, rgba(255,255,255,.78), rgba(255,255,255,.16) 20%, transparent 42%),
+    radial-gradient(ellipse at 73% 84%, rgba(0,0,0,.5), transparent 58%);
+  box-shadow: inset 1px 1px 5px rgba(255,255,255,.24), inset -5px -7px 10px rgba(0,0,0,.32);
+}
+#party-room .planet-seat.open .planet-seat-avatar { opacity: .14; }
+#party-room .planet-seat-platform {
+  transform: perspective(350px) rotateX(22deg) translateZ(-8px);
+  box-shadow: inset 0 -7px #1a2f4d, 0 13px 15px rgba(0,0,0,.32), 0 0 15px rgba(89,190,225,.12);
+}
+#party-room .planet-seat.is-you .planet-seat-avatar {
+  border-color: #ffe0a6;
+  box-shadow: inset -9px -10px 15px rgba(0,0,0,.4), 0 0 0 4px rgba(255,198,120,.12), 0 0 24px rgba(255,194,111,.32);
+}
+
+/* The central Earth is lit like a sphere, with a projected floor and layered orbital rings. */
+#party-room .orb-stage {
+  perspective-origin: 50% 43%;
+  background:
+    radial-gradient(ellipse at 50% 54%, rgba(53,148,197,.34), transparent 42%),
+    radial-gradient(ellipse at 50% 100%, rgba(6,11,28,.98), transparent 56%),
+    linear-gradient(180deg, #0d2b4d 0%, #091a34 58%, #050f23 100%);
+}
+#party-room .orb-stage::before {
+  bottom: 13px;
+  width: min(66%, 520px);
+  height: 126px;
+  border-color: rgba(144,218,237,.46);
+  background:
+    radial-gradient(ellipse at 50% 15%, rgba(135,213,231,.54), rgba(47,104,143,.82) 48%, rgba(13,34,65,.95) 100%);
+  box-shadow: 0 17px 30px rgba(0,0,0,.36), inset 0 7px 12px rgba(226,249,255,.18), inset 0 -13px 18px rgba(2,10,26,.42);
+  transform: translateX(-50%) rotateX(68deg) translateZ(-50px);
+}
+#party-room .orb-stage::after {
+  transform: translateX(-50%) translateZ(-70px) scaleX(1.2);
+  background: radial-gradient(ellipse, rgba(1,7,20,.78), rgba(5,14,30,.18) 68%, transparent 78%);
+}
+#party-room .orb-stage .rush-stage-orbit {
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 0 8px rgba(91,192,226,.13));
+}
+#party-room .orb-stage .stage-ring {
+  border-color: rgba(146,218,241,.43);
+  box-shadow: 0 0 18px rgba(89,185,225,.12);
+  transform-style: preserve-3d;
+}
+#party-room .orb-stage .stage-ring-a { transform: rotateX(68deg) rotateZ(-22deg) translateZ(-18px); }
+#party-room .orb-stage .stage-ring-b {
+  border-color: rgba(246,199,127,.3);
+  transform: rotateX(67deg) rotateZ(49deg) translateZ(24px);
+}
+#party-room .orb-stage .stage-orb {
+  position: relative;
+  z-index: 6;
+  transform: translate3d(0,-11px,44px) rotateX(-8deg) rotateY(-11deg) scale(var(--orb-scale,1));
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  border: 1px solid rgba(180,237,255,.5);
+  box-shadow:
+    0 0 0 7px rgba(151,213,234,.09),
+    0 0 0 15px rgba(151,213,234,.035),
+    0 19px 36px rgba(0,0,0,.43),
+    0 0 48px rgba(73,174,221,.34),
+    inset -18px -20px 30px rgba(0,0,0,.35);
+}
+#party-room .orb-stage .stage-orb::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 29% 19%, rgba(255,255,255,.37), transparent 25%),
+    radial-gradient(ellipse at 72% 82%, rgba(0,0,0,.55), transparent 58%),
+    linear-gradient(112deg, transparent 34%, rgba(255,255,255,.08) 49%, transparent 63%);
+  box-shadow: inset -18px -22px 28px rgba(0,0,0,.37), inset 5px 5px 13px rgba(255,255,255,.16);
+}
+#party-room .orb-stage .orb-stage-halo {
+  transform: translateZ(18px);
+}
+
+/* Each explorer becomes a floating, glossy planet instead of a flat square badge. */
+body.globe-rush-active .orb-player-field { perspective: 850px; }
+body.globe-rush-active .orb-player-marker {
+  display: flex;
+  width: clamp(84px, 11%, 116px);
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: translate(-50%,-50%) translateZ(var(--player-depth,0px));
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+body.globe-rush-active .orb-player-marker.is-holder {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body.globe-rush-active .orb-player-avatar {
+  position: relative;
+  display: block;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(205,241,255,.58);
+  border-radius: 50%;
+  background-clip: padding-box;
+  box-shadow: inset -9px -10px 15px rgba(0,0,0,.42), inset 4px 3px 8px rgba(255,255,255,.2), 0 10px 17px rgba(0,0,0,.34);
+  filter: drop-shadow(0 7px 6px rgba(0,0,0,.3));
+  transform-style: preserve-3d;
+  animation: humanity-player-globe-float var(--float-duration,3.8s) ease-in-out infinite;
+  animation-delay: var(--float-delay,0s);
+}
+body.globe-rush-active .orb-player-gloss {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.82), rgba(255,255,255,.18) 18%, transparent 42%),
+    radial-gradient(ellipse at 74% 84%, rgba(0,0,0,.55), transparent 58%),
+    linear-gradient(115deg, transparent 35%, rgba(255,255,255,.1) 49%, transparent 65%);
+  box-shadow: inset 1px 1px 6px rgba(255,255,255,.24), inset -6px -8px 11px rgba(0,0,0,.35);
+}
+body.globe-rush-active .orb-player-marker.is-holder .orb-player-avatar {
+  border-color: #ffe0a6;
+  outline: 2px solid rgba(255,207,132,.72);
+  outline-offset: 4px;
+  box-shadow: inset -9px -10px 15px rgba(0,0,0,.4), 0 0 0 8px rgba(255,194,111,.1), 0 0 26px rgba(255,194,111,.38);
+  filter: drop-shadow(0 0 12px rgba(255,194,111,.5));
+}
+body.globe-rush-active .orb-player-copy {
+  display: grid;
+  width: 100%;
+  min-width: 76px;
+  gap: 0;
+  padding: 3px 7px 2px;
+  border: 1px solid rgba(105,174,210,.48);
+  border-radius: 4px;
+  background: linear-gradient(155deg, rgba(13,39,68,.94), rgba(5,18,37,.96));
+  box-shadow: 0 5px 10px rgba(0,0,0,.3), inset 0 1px rgba(255,255,255,.07);
+  text-align: center;
+  transform: translateZ(8px);
+}
+body.globe-rush-active .orb-player-marker.is-holder .orb-player-copy {
+  border-color: rgba(255,207,132,.78);
+  background: linear-gradient(155deg, rgba(79,57,38,.96), rgba(19,31,49,.97));
+}
+body.globe-rush-active .orb-player-copy b { font-size: 15px; }
+body.globe-rush-active .orb-player-copy small { font-size: 10px; }
+body.globe-rush-active .orb-player-marker.is-out .orb-player-avatar { filter: grayscale(.7) brightness(.7); }
+body.globe-rush-active .orb-player-field.is-crowded .orb-player-marker {
+  width: min(104px,calc((100% - 36px)/5));
+  gap: 3px;
+}
+body.globe-rush-active .orb-player-field.is-crowded .orb-player-avatar {
+  flex-basis: 35px;
+  width: 35px;
+  height: 35px;
+}
+body.globe-rush-active .orb-player-field.is-crowded .orb-player-copy {
+  min-width: 0;
+  padding: 2px 4px;
+}
+body.globe-rush-active .orb-player-field.is-crowded .orb-player-copy b { font-size: 12px; }
+body.globe-rush-active .orb-player-field.is-crowded .orb-player-copy small { display: none; }
+
+@keyframes humanity-player-globe-float {
+  0%,100% { transform: translate3d(0,0,12px) rotateY(-9deg) rotateZ(-4deg); }
+  50% { transform: translate3d(0,-11px,27px) rotateY(9deg) rotateZ(4deg); }
+}
+@keyframes humanity-seat-globe-float {
+  0%,100% { transform: translate3d(0,0,4px) rotateY(-8deg); }
+  50% { transform: translate3d(0,-9px,16px) rotateY(8deg); }
+}
+@keyframes humanity-seat-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (max-width: 600px) {
+  body.globe-rush-active .orb-player-marker { width: clamp(72px,21vw,94px); gap: 4px; }
+  body.globe-rush-active .orb-player-avatar { flex-basis: 38px; width: 38px; height: 38px; }
+  body.globe-rush-active .orb-player-copy { min-width: 0; padding: 2px 4px; }
+  body.globe-rush-active .orb-player-copy b { font-size: 12px; }
+  body.globe-rush-active .orb-player-copy small { font-size: 9px; }
+  body.globe-rush-active .orb-player-field.is-crowded .orb-player-avatar { flex-basis: 30px; width: 30px; height: 30px; }
+}
+body.reduce-motion #party-room .planet-seat,
+body.reduce-motion #party-room .planet-seat-avatar,
+body.reduce-motion .orb-player-avatar {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #party-room .planet-seat,
+  #party-room .planet-seat-avatar,
+  body.globe-rush-active .orb-player-avatar {
+    animation: none !important;
+  }
+}
