@@ -294,6 +294,25 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
     try {
       await hostPage.locator('#room-game-state:not([hidden])').waitFor({ state: 'visible', timeout: 25000 });
       await guestPage.locator('#room-game-state:not([hidden])').waitFor({ state: 'visible', timeout: 25000 });
+      await hostPage.waitForFunction(() => {
+        const textureRequest = performance.getEntriesByType('resource')
+          .some(entry => /world-countries\\.geojson(?:\\?|$)/.test(entry.name));
+        return window.THREE && window.HumanityGlobeRush3D &&
+          typeof window.HumanityGlobeRush3D.pass === 'function' && textureRequest;
+      }, null, { timeout: 15000 });
+      const globeRuntime = await hostPage.evaluate(() => ({
+        three: Boolean(window.THREE && window.THREE.WebGLRenderer),
+        runtime: Boolean(window.HumanityGlobeRush3D && typeof window.HumanityGlobeRush3D.pass === 'function'),
+        countriesRequested: performance.getEntriesByType('resource')
+          .some(entry => /world-countries\\.geojson(?:\\?|$)/.test(entry.name)),
+        lobbyCanvas: Boolean(document.querySelector('#party-room .planet-earth-wrap canvas.humanity-3d-canvas')),
+        matchCanvas: Boolean(document.querySelector('#orb-stage canvas.humanity-3d-canvas'))
+      }));
+      assert.ok(globeRuntime.three, 'Three.js should load for the real 3D Globe Rush scene.');
+      assert.ok(globeRuntime.runtime, 'The HUMANITY 3D Orb runtime should initialise.');
+      assert.ok(globeRuntime.countriesRequested, 'The 3D scene should request the real country geometry.');
+      console.log('PASS: Three.js and real country geometry loaded; WebGL canvases: ' +
+        (globeRuntime.lobbyCanvas ? 'lobby ' : '') + (globeRuntime.matchCanvas ? 'match' : 'fallback active'));
     } catch (error) {
       const hostSnapshot = await hostPage.evaluate(() => ({
         statusLabel: document.querySelector('#room-status-label')?.textContent,
