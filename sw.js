@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'humanity-universe-v36';
+const CACHE_NAME = 'humanity-universe-v37';
 const SHELL = [
   './',
   './index.html',
@@ -16,7 +16,9 @@ const SHELL = [
   './humanity-layout-fixes.css?v=3',
   './app.js',
   './globe.js',
-  './globe-rush-3d-runtime.js?v=1',
+  './globe-rush-3d-runtime.js?v=2',
+  './humanity-3d-depth.css?v=1',
+  './planet-surface-noise.svg',
   './world-countries.geojson',
   './favicon.svg',
   './manifest.webmanifest',
