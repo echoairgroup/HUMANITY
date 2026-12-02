@@ -91,33 +91,6 @@
     light.appendChild(svgElement('stop', { offset: '100%', 'stop-color': '#020b19', 'stop-opacity': '.42' }));
     defs.appendChild(light);
 
-    const terrainFilter = svgElement('filter', {
-      id: id + '-terrain',
-      x: '-4%',
-      y: '-4%',
-      width: '108%',
-      height: '108%',
-      'color-interpolation-filters': 'sRGB'
-    });
-    terrainFilter.appendChild(svgElement('feTurbulence', {
-      type: 'fractalNoise',
-      baseFrequency: '.035 .06',
-      numOctaves: '2',
-      seed: '17',
-      result: 'terrain-noise'
-    }));
-    terrainFilter.appendChild(svgElement('feColorMatrix', {
-      in: 'terrain-noise',
-      type: 'saturate',
-      values: '0',
-      result: 'terrain-grey'
-    }));
-    terrainFilter.appendChild(svgElement('feBlend', {
-      in: 'SourceGraphic',
-      in2: 'terrain-grey',
-      mode: 'soft-light'
-    }));
-    defs.appendChild(terrainFilter);
     svg.appendChild(defs);
 
     svg.appendChild(svgElement('circle', {
@@ -136,10 +109,7 @@
       }));
     }
 
-    const countries = svgElement('g', {
-      class: 'earth-countries',
-      filter: 'url(#' + id + '-terrain)'
-    });
+    const countries = svgElement('g', { class: 'earth-countries' });
     const terrainColours = ['#719a70', '#83a476', '#98a77c', '#668d73', '#a8a27a', '#7da18b'];
     collection.features.forEach((feature, featureIndex) => {
       const d = path(feature);
