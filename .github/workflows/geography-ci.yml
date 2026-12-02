@@ -41,6 +41,7 @@ jobs:
           node --check admin.js
           node --check practice-engine.js
           node --check party-server.js
+          node --check party-server.test.js
           node --check geography-engine.js
           node --check game-engine.test.js
           node --check ../admin.js
