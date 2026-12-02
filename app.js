@@ -1884,11 +1884,17 @@
       const eliminated = player.alive === false;
       const label = holder ? 'HOLDING THE ORB' : eliminated ? 'ELIMINATED' :
         player.isConnected ? 'IN ORBIT' : 'RECONNECTING';
+      const depth = Math.round((positions[index].y - 50) * 2.2);
+      const floatDelay = (index * -0.37).toFixed(2);
+      const floatDuration = (3.4 + (index % 4) * 0.35).toFixed(2);
       return '<div class="orb-player-marker' + (holder ? ' is-holder' : '') +
         (eliminated ? ' is-out' : '') + '" style="left:' + positions[index].x.toFixed(2) +
-        '%;top:' + positions[index].y.toFixed(2) + '" title="' + esc(player.nickname) +
+        '%;top:' + positions[index].y.toFixed(2) + '%;--player-depth:' + depth +
+        'px;--float-delay:' + floatDelay + 's;--float-duration:' + floatDuration +
+        's" title="' + esc(player.nickname) +
         (holder ? ' — current turn' : '') + '">' +
-        '<span class="orb-player-avatar planet-avatar planet-avatar-' + planetAvatarKey(player.avatarKey) + '" aria-hidden="true"></span>' +
+        '<span class="orb-player-avatar planet-avatar planet-avatar-' + planetAvatarKey(player.avatarKey) +
+        '" aria-hidden="true"><i class="orb-player-gloss"></i></span>' +
         '<span class="orb-player-copy"><b>' + esc(player.nickname) + '</b><small>' + label +
         '</small></span></div>';
     }).join('');
@@ -1995,7 +2001,10 @@
         ? (player.isHost ? 'HOST' : 'EXPLORER') + ' · ' + (player.isConnected ? 'ONLINE' : 'RECONNECTING')
         : 'AWAITING PLAYER';
       const avatar = player ? planetAvatarKey(player.avatarKey) : 'mercury';
-      return '<div class="' + seatClass + '" style="--sprite-hue:' + hue + 'deg">' +
+      const seatDepth = Math.round(44 - Math.abs(index - (capacity - 1) / 2) * 10);
+      const seatFloatDelay = (index * -0.29).toFixed(2);
+      return '<div class="' + seatClass + '" style="--sprite-hue:' + hue +
+        'deg;--seat-depth:' + seatDepth + 'px;--float-delay:' + seatFloatDelay + 's">' +
         '<span class="planet-seat-avatar planet-avatar planet-avatar-' + avatar + '" aria-hidden="true"></span>' +
         '<span class="planet-seat-platform" aria-hidden="true"></span>' +
         '<span class="planet-seat-name">' + name + '</span>' +
