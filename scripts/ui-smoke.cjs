@@ -360,15 +360,18 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
         matchCanvas: Boolean(document.querySelector('#orb-stage canvas.humanity-3d-canvas')),
         textureDiagnostics: window.HumanityGlobeRush3D &&
           typeof window.HumanityGlobeRush3D.getDiagnostics === 'function'
-          ? window.HumanityGlobeRush3D.getDiagnostics() : null
+          ? window.HumanityGlobeRush3D.getDiagnostics() : null,
+        svgEarthNoiseFilters: document.querySelectorAll('[data-earth-globe] svg filter feTurbulence').length
       }));
       assert.ok(globeRuntime.three, 'Three.js should load for the real 3D Globe Rush scene.');
-      assert.ok(globeRuntime.textureDiagnostics && globeRuntime.textureDiagnostics.orbMoonTexture &&
-        globeRuntime.textureDiagnostics.orbCraterRelief,
+      assert.ok(globeRuntime.textureDiagnostics && globeRuntime.textureDiagnostics.orbKind === 'moon' &&
+        globeRuntime.textureDiagnostics.orbMoonTexture && globeRuntime.textureDiagnostics.orbCraterRelief,
         'The moving Orb should use the cratered Moon surface and crater relief map.');
       assert.ok(globeRuntime.textureDiagnostics.matchEarthTexture &&
         globeRuntime.textureDiagnostics.matchEarthRelief && globeRuntime.textureDiagnostics.matchEarthClouds,
         'The large Earth backdrop should use the textured Earth surface, relief and cloud layers.');
+      assert.strictEqual(globeRuntime.svgEarthNoiseFilters, 0,
+        'Atlas Daily and Globe Rush join-screen Earth SVGs should not have a speckled turbulence filter.');
       assert.ok(globeRuntime.runtime, 'The HUMANITY 3D Orb runtime should initialise.');
       assert.ok(globeRuntime.countriesRequested, 'The 3D scene should request the real country geometry.');
       console.log('PASS: Three.js and real country geometry loaded; WebGL canvases: ' +
