@@ -1640,7 +1640,7 @@
     setPartyConnectionStatus('reconnecting', 'RECONNECTING · ' + state.reconnectAttempts + '/8');
     state.reconnectTimer = setTimeout(() => {
       state.reconnectTimer = null;
-      if (state.isLeavingRoom || !state.roomCode || !state.resumeToken) return;
+      if (state.isLeavingRoom || !state.roomCode || (!state.isSpectator && !state.resumeToken)) return;
       connectSocket(state.isSpectator
         ? { type: 'spectate_room', code: state.roomCode, nickname: nickname() }
         : { type: 'reconnect', code: state.roomCode, resumeToken: state.resumeToken });
@@ -1848,8 +1848,8 @@
       toast(message.message || 'This Globe Rush room has closed.');
       resetRoomUI();
     } else if (message.type === 'error') {
-      if (message.code === 'reconnect_failed') {
-        toast(message.message || 'The previous room seat is no longer available.');
+      if (message.code === 'reconnect_failed' || message.code === 'match_unavailable') {
+        toast(message.message || 'This Globe Rush match is no longer available.');
         resetRoomUI();
         return;
       }
