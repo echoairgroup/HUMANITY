@@ -98,7 +98,8 @@ test('Globe Rush spectators are read-only and do not occupy player seats', async
     capacity: 10,
     variant: 'classic',
     nickname: 'Host One',
-    avatarKey: 'mercury'
+    avatarKey: 'mercury',
+    settings: { countdownSeconds: 0 }
   });
   const hostJoined = await host.waitFor(message => message.type === 'joined');
   assert.match(hostJoined.roomCode, /^[A-HJ-NP-Z2-9]{6}$/);
