@@ -198,6 +198,7 @@
       width: 0,
       height: 0,
       disposed: false,
+      pendingHolderId: null,
       resize() {
         const bounds = container.getBoundingClientRect();
         const width = Math.max(1, Math.round(bounds.width));
@@ -219,6 +220,7 @@
     if (!marker) return null;
     const stageRect = world.container.getBoundingClientRect();
     const markerRect = marker.getBoundingClientRect();
+    if (stageRect.width < 2 || stageRect.height < 2 || markerRect.width < 2 || markerRect.height < 2) return null;
     const centerX = markerRect.left + markerRect.width / 2;
     const centerY = markerRect.top + markerRect.height / 2;
     const targetX = centerX + (stageRect.left + stageRect.width / 2 - centerX) * inward;
@@ -291,7 +293,10 @@
     if (!matchWorld || !matchWorld.orb || !toId) return;
     const from = fromId ? markerPosition(matchWorld, fromId) : matchWorld.orb.group.position.clone();
     const to = markerPosition(matchWorld, toId);
-    if (!to) return;
+    if (!to) {
+      matchWorld.pendingHolderId = toId;
+      return;
+    }
     const start = from || matchWorld.orb.group.position.clone();
     const middle = start.clone().lerp(to, 0.5);
     const lift = Math.min(1.7, 0.65 + start.distanceTo(to) * 0.13);
@@ -299,17 +304,21 @@
     const controlB = middle.clone().add(new THREE.Vector3(0, lift * 0.72, 1.3));
     const curve = new THREE.CatmullRomCurve3([start, controlA, controlB, to]);
     matchWorld.flight = { curve, startedAt: performance.now(), duration: reducedMotion() ? 1 : 820 };
+    matchWorld.pendingHolderId = null;
     matchWorld.orb.group.visible = true;
   }
 
   function setHolder(playerId) {
     if (!matchWorld || !matchWorld.orb || !playerId) return;
     const position = markerPosition(matchWorld, playerId);
-    if (position) {
-      matchWorld.flight = null;
-      matchWorld.orb.group.position.copy(position);
-      matchWorld.orb.group.visible = true;
+    if (!position) {
+      matchWorld.pendingHolderId = playerId;
+      return;
     }
+    matchWorld.pendingHolderId = null;
+    matchWorld.flight = null;
+    matchWorld.orb.group.position.copy(position);
+    matchWorld.orb.group.visible = true;
   }
 
   function setPressure(remainingMs, durationMs) {
@@ -371,6 +380,10 @@
       }
 
       if (world === matchWorld && world.orb) {
+        if (world.pendingHolderId && !world.flight) {
+          const pendingHolderId = world.pendingHolderId;
+          setHolder(pendingHolderId);
+        }
         const orb = world.orb;
         if (world.flight) {
           const progress = Math.min(1, (now - world.flight.startedAt) / world.flight.duration);
