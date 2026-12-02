@@ -6,7 +6,7 @@
   "main": "game-server.js",
   "scripts": {
     "start": "node game-server.js",
-    "test": "node --test game-engine.test.js"
+    "test": "node --test game-engine.test.js party-server.test.js"
   },
   "engines": {
     "node": ">=20"
