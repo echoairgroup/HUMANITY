@@ -43,7 +43,7 @@
     partySuggestionTimer: null, partySuggestionSequence: 0, pendingPartySuggestion: null,
     roomLaunchTimer: null,
     toastTimer: null, categoryAnnouncementTimer: null, categoryAnnouncementDelayTimer: null,
-    orbOverloadTimer: null, onlineRefreshTimer: null,
+    orbOverloadTimer: null, orbEventTimer: null, orbIntroTimer: null, onlineRefreshTimer: null,
     sounds: localStorage.getItem('humanity-sound') !== 'false',
     soundVolume: Math.max(0, Math.min(100, Number(localStorage.getItem('humanity-sound-volume') || 92))),
     audioContext: null, audioMaster: null, audioNoiseBuffer: null,
@@ -1775,10 +1775,15 @@
       }
       showOrbEvent(message.nickname + ' passed the Orb with ' + message.answer +
         ' · +' + message.points + ' POINTS' + (message.gainedHeart ? ' · BONUS HEART!' : ''));
-      const marker = [...document.querySelectorAll('#orb-player-field .orb-player-marker')].find(item => item.dataset.playerId === String(message.playerId));
-      if (marker) {
-        marker.classList.add('is-happy');
-        setTimeout(() => marker.classList.remove('is-happy'), 1050);
+      if (state.animations) {
+        window.requestAnimationFrame(() => {
+          const marker = [...document.querySelectorAll('#orb-player-field .orb-player-marker')].find(item => item.dataset.playerId === String(message.playerId));
+          if (!marker) return;
+          marker.classList.remove('is-happy');
+          void marker.offsetWidth;
+          marker.classList.add('is-happy');
+          setTimeout(() => marker.classList.remove('is-happy'), 1050);
+        });
       }
       playSound('orb-pass');
       if (message.gainedHeart) playSound('power-up');
@@ -1789,12 +1794,17 @@
       stage.style.setProperty('--orb-scale', '1.42');
       stage.classList.add('overload');
       if (window.HumanityGlobeRush3D) window.HumanityGlobeRush3D.explode();
-      const hitMarker = [...document.querySelectorAll('#orb-player-field .orb-player-marker')].find(item =>
-        item.dataset.playerId === String(message.playerId || (state.room && state.room.currentHolderId) || ''));
-      if (hitMarker) hitMarker.classList.add('is-hit');
+      const hitPlayerId = String(message.playerId || (state.room && state.room.currentHolderId) || '');
+      if (state.animations) {
+        window.requestAnimationFrame(() => {
+          const marker = [...document.querySelectorAll('#orb-player-field .orb-player-marker')].find(item => item.dataset.playerId === hitPlayerId);
+          if (marker) marker.classList.add('is-hit');
+        });
+      }
       showOrbEvent(message.nickname + ' held the Atlas Orb at overload.');
       state.orbOverloadTimer = setTimeout(() => {
-        if (hitMarker) hitMarker.classList.remove('is-hit');
+        const marker = [...document.querySelectorAll('#orb-player-field .orb-player-marker')].find(item => item.dataset.playerId === hitPlayerId);
+        if (marker) marker.classList.remove('is-hit');
         stage.classList.remove('overload');
         stage.style.setProperty('--orb-scale', '1');
         state.orbOverloadTimer = null;
@@ -1831,6 +1841,16 @@
       $('#room-start').hidden = true;
     } else if (message.type === 'game_started') {
       playSound('match-ready');
+      const stage = $('#orb-stage');
+      clearTimeout(state.orbIntroTimer);
+      stage.classList.remove('match-intro');
+      void stage.offsetWidth;
+      stage.classList.add('match-intro');
+      state.orbIntroTimer = setTimeout(() => {
+        stage.classList.remove('match-intro');
+        state.orbIntroTimer = null;
+      }, 1150);
+      showOrbEvent('ORBIT ENGAGED · GOOD LUCK, EXPLORERS');
     } else if (message.type === 'room_chat') {
       if (message.nickname !== nickname()) playSound('chat');
       renderRoomChatMessage(message);
@@ -1977,7 +1997,10 @@
     const aliveCount = room.players.filter(player => player.alive !== false).length;
     $('#orb-hud-alive').textContent = String(aliveCount);
     $('#orb-hud-turn').textContent = String(room.turnNumber || 1).padStart(2, '0');
-    $('#orb-hud-status').textContent = state.isSpectator ? 'SPECTATING LIVE' : finished ? 'MATCH COMPLETE' : 'LIVE MATCH';
+    $('#orb-hud-status').textContent = state.isSpectator
+      ? (playing && aliveCount <= 2 ? 'SPECTATING · FINAL ORBIT' : 'SPECTATING LIVE')
+      : finished ? 'MATCH COMPLETE' : playing && aliveCount <= 2 ? 'FINAL ORBIT' : 'LIVE MATCH';
+    $('#orb-stage').classList.toggle('final-orbit', playing && aliveCount > 0 && aliveCount <= 2);
     $('#orb-hud-watch-count').textContent = String(room.spectatorCount || 0);
     $('#orb-hud-watchers').hidden = !(Number(room.spectatorCount) > 0);
     $('#spectator-banner').hidden = !state.isSpectator;
@@ -2225,13 +2248,15 @@
     clearTimeout(state.categoryAnnouncementDelayTimer);
     clearTimeout(state.orbOverloadTimer);
     clearTimeout(state.orbEventTimer);
+    clearTimeout(state.orbIntroTimer);
+    state.orbIntroTimer = null;
     state.orbEventTimer = null;
     state.categoryAnnouncementTimer = null;
     state.categoryAnnouncementDelayTimer = null;
     state.orbOverloadTimer = null;
     const stage = $('#orb-stage');
     if (stage) {
-      stage.classList.remove('pressure', 'warning', 'critical', 'overload', 'category-shift');
+      stage.classList.remove('pressure', 'warning', 'critical', 'overload', 'category-shift', 'final-orbit', 'match-intro');
       stage.style.removeProperty('--orb-scale');
     }
     const banner = $('#category-announcement');
