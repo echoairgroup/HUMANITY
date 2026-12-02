@@ -993,7 +993,7 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
 
     if (message.type === 'spectate_room') {
       const room = findRoom(message.code);
-      if (!room || !['playing', 'finished'].includes(room.phase)) {
+      if (!room || room.phase !== 'playing') {
         sendError(socket, 'That match is not live or is no longer available to watch.', 'match_unavailable');
         return;
       }
@@ -1305,6 +1305,7 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
     sockets.delete(socket);
     room.players = room.players.filter(item => item.id !== player.id);
     if (!room.players.length) {
+      broadcast(room, { type: 'room_closed', message: 'The last explorer left this room.' });
       rooms.delete(room.code);
       return;
     }
@@ -1336,7 +1337,11 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
     const player = room.players.find(item => item.id === playerId);
     if (!player || (player.socket && player.socket.readyState === WebSocket.OPEN)) return;
     room.players = room.players.filter(item => item.id !== playerId);
-    if (!room.players.length) { rooms.delete(room.code); return; }
+    if (!room.players.length) {
+      broadcast(room, { type: 'room_closed', message: 'The match has ended because every explorer disconnected.' });
+      rooms.delete(room.code);
+      return;
+    }
     if (room.hostId === playerId) room.hostId = room.players[0].id;
     if (room.currentHolderId === playerId && room.phase === 'playing') {
       const next = nextAlive(room, playerId);
