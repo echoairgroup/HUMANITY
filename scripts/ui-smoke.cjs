@@ -298,7 +298,7 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
         const timer = document.querySelector('#rush-timer');
         const seconds = document.querySelector('#rush-seconds');
         const track = timer?.querySelector('.rush-timer-track');
-        return timer && seconds && /^\\d+$/.test(seconds.textContent.trim()) &&
+        return timer && seconds && /^\d+$/.test(seconds.textContent.trim()) &&
           Number(seconds.textContent.trim()) > 0 && track &&
           getComputedStyle(track).display !== 'none';
       }, null, { timeout: 12000 });
