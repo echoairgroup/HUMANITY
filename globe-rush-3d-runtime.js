@@ -726,6 +726,7 @@
       const earthMaterial = matchWorld && matchWorld.earth && matchWorld.earth.globe.material;
       const orb = matchWorld && matchWorld.orb;
       return {
+        orbKind: orb ? orb.kind : null,
         matchEarthTexture: Boolean(earthMaterial && earthMaterial.map),
         matchEarthRelief: Boolean(earthMaterial && earthMaterial.bumpMap),
         matchEarthClouds: Boolean(matchWorld && matchWorld.earth && matchWorld.earth.clouds && matchWorld.earth.clouds.material.map),
