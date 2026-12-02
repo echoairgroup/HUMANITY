@@ -155,39 +155,12 @@
           });
         });
 
-        // A fine, tileable grain keeps ocean and land from looking like flat vector paint.
-        const grainCanvas = document.createElement('canvas');
-        grainCanvas.width = 128;
-        grainCanvas.height = 128;
-        const grainContext = grainCanvas.getContext('2d');
-        if (grainContext) {
-          const grain = grainContext.createImageData(128, 128);
-          for (let index = 0; index < grain.data.length; index += 4) {
-            const value = 105 + Math.floor(random() * 120);
-            grain.data[index] = value;
-            grain.data[index + 1] = value;
-            grain.data[index + 2] = value;
-            grain.data[index + 3] = 74;
-          }
-          grainContext.putImageData(grain, 0, 0);
-          const pattern = surfaceContext.createPattern(grainCanvas, 'repeat');
-          if (pattern) {
-            surfaceContext.save();
-            surfaceContext.globalCompositeOperation = 'soft-light';
-            surfaceContext.globalAlpha = 0.24;
-            surfaceContext.fillStyle = pattern;
-            surfaceContext.fillRect(0, 0, width, height);
-            surfaceContext.restore();
-          }
-        }
-
         // Turn the country mask into a subtle relief map for the Three.js material.
         const bumpPixels = bumpContext.getImageData(0, 0, width, height);
         const bumpData = bumpPixels.data;
         for (let index = 0; index < bumpData.length; index += 4) {
           const isLand = bumpData[index] > 35;
-          const variation = (random() - 0.5) * (isLand ? 34 : 5);
-          const elevation = Math.max(0, Math.min(255, (isLand ? 137 : 16) + variation));
+          const elevation = isLand ? 137 : 16;
           bumpData[index] = elevation;
           bumpData[index + 1] = elevation;
           bumpData[index + 2] = elevation;
@@ -246,6 +219,148 @@
         return null;
       });
     return texturePromise;
+  }
+
+  function makeMoonTextures() {
+    const width = 2048;
+    const height = 1024;
+    const surfaceCanvas = document.createElement('canvas');
+    const bumpCanvas = document.createElement('canvas');
+    surfaceCanvas.width = bumpCanvas.width = width;
+    surfaceCanvas.height = bumpCanvas.height = height;
+    const surface = surfaceCanvas.getContext('2d', { alpha: false });
+    const bump = bumpCanvas.getContext('2d', { alpha: false });
+    if (!surface || !bump) return Promise.resolve(null);
+
+    const random = makeSeededRandom(442019);
+    const base = surface.createLinearGradient(0, 0, width, height);
+    base.addColorStop(0, '#b8b9b8');
+    base.addColorStop(0.35, '#999b9b');
+    base.addColorStop(0.72, '#777a7b');
+    base.addColorStop(1, '#5e6265');
+    surface.fillStyle = base;
+    surface.fillRect(0, 0, width, height);
+    bump.fillStyle = '#808080';
+    bump.fillRect(0, 0, width, height);
+
+    // Large, soft lunar maria give the Moon broad natural colour variation without grain.
+    const maria = [
+      [0.18, 0.34, 0.12, 0.13], [0.31, 0.58, 0.1, 0.08],
+      [0.48, 0.39, 0.15, 0.1], [0.66, 0.58, 0.12, 0.12],
+      [0.82, 0.33, 0.09, 0.11], [0.91, 0.7, 0.1, 0.1],
+      [0.06, 0.77, 0.08, 0.1]
+    ];
+    maria.forEach(([px, py, rx, ry]) => {
+      const x = px * width;
+      const y = py * height;
+      const radius = Math.max(rx * width, ry * height);
+      const gradient = surface.createRadialGradient(x, y, radius * 0.08, x, y, radius);
+      gradient.addColorStop(0, 'rgba(57,60,63,.32)');
+      gradient.addColorStop(0.62, 'rgba(72,75,78,.2)');
+      gradient.addColorStop(1, 'rgba(72,75,78,0)');
+      surface.save();
+      surface.translate(x, y);
+      surface.scale(rx * width / radius, ry * height / radius);
+      surface.fillStyle = gradient;
+      surface.beginPath();
+      surface.arc(0, 0, radius, 0, Math.PI * 2);
+      surface.fill();
+      surface.restore();
+      const relief = bump.createRadialGradient(x, y, radius * 0.08, x, y, radius);
+      relief.addColorStop(0, 'rgba(67,67,67,.2)');
+      relief.addColorStop(1, 'rgba(128,128,128,0)');
+      bump.save();
+      bump.translate(x, y);
+      bump.scale(rx * width / radius, ry * height / radius);
+      bump.fillStyle = relief;
+      bump.beginPath();
+      bump.arc(0, 0, radius, 0, Math.PI * 2);
+      bump.fill();
+      bump.restore();
+    });
+
+    function drawCrater(x, y, radius, strength) {
+      const edgeX = x - radius * 0.23;
+      const edgeY = y - radius * 0.28;
+      const shade = surface.createRadialGradient(edgeX, edgeY, radius * 0.08, x, y, radius);
+      shade.addColorStop(0, 'rgba(46,49,52,' + (0.32 * strength).toFixed(3) + ')');
+      shade.addColorStop(0.62, 'rgba(64,67,70,' + (0.22 * strength).toFixed(3) + ')');
+      shade.addColorStop(0.83, 'rgba(205,208,208,' + (0.2 * strength).toFixed(3) + ')');
+      shade.addColorStop(0.94, 'rgba(225,227,225,' + (0.15 * strength).toFixed(3) + ')');
+      shade.addColorStop(1, 'rgba(49,52,55,0)');
+      surface.fillStyle = shade;
+      surface.beginPath();
+      surface.arc(x, y, radius, 0, Math.PI * 2);
+      surface.fill();
+
+      const relief = bump.createRadialGradient(edgeX, edgeY, radius * 0.04, x, y, radius);
+      relief.addColorStop(0, '#5a5a5a');
+      relief.addColorStop(0.68, '#727272');
+      relief.addColorStop(0.83, '#c2c2c2');
+      relief.addColorStop(0.94, '#d0d0d0');
+      relief.addColorStop(1, '#808080');
+      bump.fillStyle = relief;
+      bump.beginPath();
+      bump.arc(x, y, radius, 0, Math.PI * 2);
+      bump.fill();
+    }
+
+    // Distinct craters are deliberately broad and blended rather than speckled.
+    for (let index = 0; index < 68; index += 1) {
+      const radius = index < 18 ? 25 + random() * 43 : 13 + random() * 24;
+      const x = random() * width;
+      const y = 55 + random() * (height - 110);
+      drawCrater(x, y, radius, 0.65 + random() * 0.35);
+    }
+    for (let index = 0; index < 9; index += 1) {
+      const radius = 70 + random() * 35;
+      drawCrater(random() * width, 80 + random() * (height - 160), radius, 0.8);
+    }
+
+    // A restrained angry expression is etched into the near side of the Moon.
+    // It keeps the familiar game character readable without covering its craters.
+    const faceX = width * 0.5;
+    const faceY = height * 0.5;
+    surface.save();
+    surface.lineCap = 'round';
+    surface.lineJoin = 'round';
+    surface.strokeStyle = 'rgba(46,48,50,.78)';
+    surface.lineWidth = 24;
+    surface.beginPath();
+    surface.moveTo(faceX - 185, faceY - 72);
+    surface.lineTo(faceX - 95, faceY - 105);
+    surface.moveTo(faceX + 185, faceY - 72);
+    surface.lineTo(faceX + 95, faceY - 105);
+    surface.stroke();
+
+    surface.fillStyle = 'rgba(40,43,46,.78)';
+    surface.beginPath();
+    surface.ellipse(faceX - 126, faceY - 36, 34, 22, -0.18, 0, Math.PI * 2);
+    surface.ellipse(faceX + 126, faceY - 36, 34, 22, 0.18, 0, Math.PI * 2);
+    surface.fill();
+
+    surface.fillStyle = 'rgba(224,226,223,.68)';
+    surface.beginPath();
+    surface.ellipse(faceX - 133, faceY - 43, 7, 5, 0, 0, Math.PI * 2);
+    surface.ellipse(faceX + 119, faceY - 43, 7, 5, 0, 0, Math.PI * 2);
+    surface.fill();
+
+    surface.strokeStyle = 'rgba(43,45,47,.75)';
+    surface.lineWidth = 19;
+    surface.beginPath();
+    surface.moveTo(faceX - 76, faceY + 105);
+    surface.quadraticCurveTo(faceX, faceY + 62, faceX + 76, faceY + 105);
+    surface.stroke();
+    surface.restore();
+
+    const surfaceTexture = new THREE.CanvasTexture(surfaceCanvas);
+    surfaceTexture.colorSpace = THREE.SRGBColorSpace;
+    surfaceTexture.anisotropy = 4;
+    const bumpTexture = new THREE.CanvasTexture(bumpCanvas);
+    bumpTexture.anisotropy = 4;
+    surfaceTexture.needsUpdate = true;
+    bumpTexture.needsUpdate = true;
+    return Promise.resolve({ surface: surfaceTexture, bump: bumpTexture });
   }
 
   function addStars(scene, count) {
@@ -428,64 +543,34 @@
     const group = new THREE.Group();
     const surfaceTexture = textures && textures.surface ? textures.surface : null;
     const reliefTexture = textures && textures.bump ? textures.bump : null;
-    const cloudTexture = textures && textures.clouds ? textures.clouds : null;
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.42, 72, 54),
+      new THREE.SphereGeometry(0.42, 80, 60),
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: surfaceTexture,
         bumpMap: reliefTexture,
-        bumpScale: 0.026,
-        emissive: 0x071c2b,
-        emissiveIntensity: 0.09,
-        metalness: 0.02,
-        roughness: 0.82
+        bumpScale: 0.046,
+        emissive: 0x17191c,
+        emissiveIntensity: 0.035,
+        metalness: 0,
+        roughness: 0.97
       })
     );
     group.add(core);
 
-    const clouds = new THREE.Mesh(
-      new THREE.SphereGeometry(0.428, 64, 48),
-      new THREE.MeshStandardMaterial({
-        map: cloudTexture,
-        transparent: true,
-        opacity: 0.46,
-        alphaTest: 0.01,
-        depthWrite: false,
-        roughness: 1,
-        metalness: 0
-      })
-    );
-    clouds.renderOrder = 2;
-    group.add(clouds);
-
-    const atmosphere = new THREE.Mesh(
+    const halo = new THREE.Mesh(
       new THREE.SphereGeometry(0.455, 56, 42),
       new THREE.MeshBasicMaterial({
-        color: 0x59c7f7,
+        color: 0xb7c0cf,
         transparent: true,
-        opacity: 0.16,
+        opacity: 0.1,
         side: THREE.BackSide,
-        blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
-    group.add(atmosphere);
-
-    const halo = new THREE.Mesh(
-      new THREE.SphereGeometry(0.57, 32, 24),
-      new THREE.MeshBasicMaterial({ color: 0x53c9f5, transparent: true, opacity: 0.13, side: THREE.BackSide, depthWrite: false })
-    );
     group.add(halo);
-
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.64, 0.018, 8, 64),
-      new THREE.MeshBasicMaterial({ color: 0x9be8f6, transparent: true, opacity: 0.72 })
-    );
-    ring.rotation.x = Math.PI * 0.42;
-    group.add(ring);
     world.scene.add(group);
-    return { group, core, clouds, atmosphere, halo, ring };
+    return { group, core, clouds: null, atmosphere: null, halo, ring: null, kind: 'moon' };
   }
 
   function init() {
@@ -493,21 +578,21 @@
     const lobbyContainer = document.querySelector('#party-room .planet-earth-wrap');
     if (!matchContainer && !lobbyContainer) return;
 
-    makeWorldTexture().then(texture => {
-      if (!texture) return;
+    Promise.all([makeWorldTexture(), makeMoonTextures()]).then(([earthTexture, moonTextures]) => {
+      if (!earthTexture || !moonTextures) return;
       if (matchContainer && !matchWorld) {
-        matchWorld = buildWorld(matchContainer, { fov: 40, distance: 9.1, radius: 1.12, stars: 420 }, texture);
+        matchWorld = buildWorld(matchContainer, { fov: 40, distance: 9.1, radius: 1.12, stars: 420 }, earthTexture);
         if (matchWorld) {
-          matchWorld.orb = createMatchOrb(matchWorld, texture);
+          matchWorld.orb = createMatchOrb(matchWorld, moonTextures);
           matchWorld.flight = null;
           matchWorld.pressure = 0;
           window.HumanityGlobeRush3D.syncPlayers();
         }
       }
       if (lobbyContainer && !lobbyWorld) {
-        lobbyWorld = buildWorld(lobbyContainer, { fov: 39, distance: 5.2, radius: 1.55, stars: 0 }, texture);
+        lobbyWorld = buildWorld(lobbyContainer, { fov: 39, distance: 5.2, radius: 1.55, stars: 0 }, earthTexture);
       }
-    });
+    }).catch(error => console.warn('HUMANITY Moon Orb could not initialise:', error.message));
   }
 
   function pass(fromId, toId) {
@@ -547,13 +632,12 @@
     const remaining = Math.max(0, Number(remainingMs) || 0);
     const duration = Math.max(1, Number(durationMs) || 20000);
     matchWorld.pressure = Math.max(0, Math.min(1, (5000 - remaining) / 5000));
-    const color = new THREE.Color(0x2f9fc7).lerp(new THREE.Color(0xff815d), matchWorld.pressure);
-    // Keep the actual Earth map untinted; pressure is shown as a controlled edge glow.
+    const color = new THREE.Color(0xb9c2d0).lerp(new THREE.Color(0xff986f), matchWorld.pressure);
     matchWorld.orb.core.material.color.setHex(0xffffff);
     matchWorld.orb.core.material.emissive.copy(color);
-    matchWorld.orb.core.material.emissiveIntensity = 0.08 + matchWorld.pressure * 0.48;
-    matchWorld.orb.ring.material.color.copy(color);
-    matchWorld.orb.halo.material.opacity = 0.13 + matchWorld.pressure * 0.1;
+    matchWorld.orb.core.material.emissiveIntensity = 0.025 + matchWorld.pressure * 0.2;
+    matchWorld.orb.halo.material.color.copy(color);
+    matchWorld.orb.halo.material.opacity = 0.08 + matchWorld.pressure * 0.18;
   }
 
   function explode() {
@@ -571,7 +655,7 @@
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(values, 3));
-    const material = new THREE.PointsMaterial({ color: 0x9eeaff, size: 0.09, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+    const material = new THREE.PointsMaterial({ color: 0xd6d9df, size: 0.075, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
     const particles = new THREE.Points(geometry, material);
     matchWorld.scene.add(particles);
     matchWorld.burst = { particles, velocities, startedAt: performance.now(), duration: 720 };
@@ -615,7 +699,6 @@
           const eased = 1 - Math.pow(1 - progress, 3);
           orb.group.position.copy(world.flight.curve.getPoint(eased));
           orb.group.rotation.y += still ? 0 : 0.018;
-          if (orb.clouds) orb.clouds.rotation.y += still ? 0 : 0.042;
           orb.group.scale.setScalar(1 + Math.sin(progress * Math.PI) * 0.2);
           if (progress >= 1) world.flight = null;
         } else if (orb.group.visible) {
@@ -623,7 +706,6 @@
           orb.group.scale.setScalar(pulse);
           if (!still) {
             orb.group.rotation.y += 0.0018;
-            if (orb.clouds) orb.clouds.rotation.y += 0.0045;
           }
         }
         if (world.burst) {
@@ -667,9 +749,9 @@
         matchEarthTexture: Boolean(earthMaterial && earthMaterial.map),
         matchEarthRelief: Boolean(earthMaterial && earthMaterial.bumpMap),
         matchEarthClouds: Boolean(matchWorld && matchWorld.earth && matchWorld.earth.clouds && matchWorld.earth.clouds.material.map),
-        orbEarthTexture: Boolean(orb && orb.core.material.map),
-        orbRelief: Boolean(orb && orb.core.material.bumpMap),
-        orbClouds: Boolean(orb && orb.clouds && orb.clouds.material.map)
+        orbMoonTexture: Boolean(orb && orb.kind === 'moon' && orb.core.material.map),
+        orbCraterRelief: Boolean(orb && orb.kind === 'moon' && orb.core.material.bumpMap),
+        orbClouds: false
       };
     }
   };
