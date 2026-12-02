@@ -114,6 +114,7 @@ test('Globe Rush spectators are read-only and do not occupy player seats', async
   });
   await guest.waitFor(message => message.type === 'joined', 12000, 'guest joined room');
 
+  await new Promise(resolve => setTimeout(resolve, 110));
   host.send({ type: 'start_game' });
   await host.waitFor(message => message.type === 'game_started', 12000, 'game started');
 
