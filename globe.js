@@ -110,13 +110,13 @@
     }
 
     const countries = svgElement('g', { class: 'earth-countries' });
-    const terrainColours = ['#719a70', '#83a476', '#98a77c', '#668d73', '#a8a27a', '#7da18b'];
+    const terrainFill = '#82a27c';
     collection.features.forEach((feature, featureIndex) => {
       const d = path(feature);
       if (!d) return;
       countries.appendChild(svgElement('path', {
         d,
-        fill: terrainColours[(featureIndex * 17 + 3) % terrainColours.length],
+        fill: terrainFill,
         stroke: '#c4e0d0',
         'stroke-opacity': '.72',
         'stroke-width': '.48',
