@@ -149,6 +149,7 @@ async function checkHttpSurface() {
 async function checkLivePartyRound() {
   let host = null;
   let guest = null;
+  let spectator = null;
   let roomCode = null;
 
   try {
@@ -351,6 +352,40 @@ async function checkLivePartyRound() {
     assert.equal(hostFloorPassed.category.id, hostPlaying.category.id,
       'Passing the Orb must not change the current category');
 
+    // Join during the live match without taking a seat or affecting the shared fuse.
+    spectator = await connect('Spectator');
+    const spectatorJoinedPromise = spectator.waitFor(message =>
+      message.type === 'joined' && message.roomCode === roomCode && message.spectator === true,
+      12000, 'spectator joins the live room'
+    );
+    const spectatorStatePromise = spectator.waitFor(message =>
+      message.type === 'room_state' && message.code === roomCode &&
+      message.phase === 'playing' && message.viewerIsSpectator === true,
+      12000, 'spectator receives the live room state'
+    );
+    spectator.send({ type: 'spectate_room', code: roomCode, nickname: 'Watcher' + suffix });
+    const [spectatorJoined, spectatorState] = await Promise.all([
+      spectatorJoinedPromise, spectatorStatePromise
+    ]);
+    assert.equal(spectatorJoined.playerId, null, 'A spectator must not receive a player identity');
+    assert.equal(spectatorState.players.length, 2, 'A spectator must not occupy a player seat');
+    assert.equal(spectatorState.players.some(player => player.isYou), false);
+    assert.equal(spectatorState.spectatorCount, 1);
+
+    const liveListing = await getJson('/party/rooms');
+    assert.ok(liveListing.rooms.some(room =>
+      room.code === roomCode && room.phase === 'playing' && room.spectators === 1
+    ), 'Public room discovery should show active matches and their spectator count');
+
+    await pause(150);
+    const spectatorBlockedPromise = spectator.waitFor(message =>
+      message.type === 'error' && message.code === 'spectator_read_only',
+      10000, 'spectator gameplay action is rejected'
+    );
+    spectator.send({ type: 'submit_answer', answer: 'Paris' });
+    const spectatorBlocked = await spectatorBlockedPromise;
+    assert.match(spectatorBlocked.message, /read-only/i);
+
     const holderAtPop = hostFloorPassed.players.find(player => player.id === hostFloorPassed.currentHolderId);
     assert.ok(holderAtPop && holderAtPop.id !== nextHolder.id);
     const hostNextRoundPromise = host.waitFor(message =>
@@ -381,9 +416,18 @@ async function checkLivePartyRound() {
     assert.ok(hostNextRound.timerRemainingMs > hostNextRound.timerDurationMs - 1500,
       'A fresh random fuse should start after the Orb overload');
 
-    console.log('PASS: shared fuse carry-over, no reset on duplicate answers, eight-second minimum pass, heart loss and new category after pop.');
+    const spectatorCountZeroPromise = host.waitFor(message =>
+      message.type === 'room_state' && message.code === roomCode &&
+      message.phase === 'playing' && message.spectatorCount === 0,
+      10000, 'spectator leaving updates the live room'
+    );
+    await pause(150);
+    spectator.send({ type: 'leave_room' });
+    await spectatorCountZeroPromise;
+
+    console.log('PASS: shared fuse, answer validation, spectator read-only flow, heart loss and category rotation.');
   } finally {
-    for (const client of [host, guest]) {
+    for (const client of [host, guest, spectator]) {
       if (!client?.socket) continue;
       try {
         if (client.socket.readyState === WebSocket.OPEN) client.send({ type: 'leave_room' });
