@@ -273,11 +273,26 @@
 #party-room .spectator-banner strong { color: #8fe2ed; }
 #party-room .spectator-banner[hidden] { display: none !important; }
 
+#view-party .watch-live-action {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+  padding: 2px 4px 0;
+}
+#view-party .watch-live-action > span {
+  color: #929eaa;
+  font: 11px 'VT323', monospace;
+  letter-spacing: .04em;
+}
 #view-party .watch-room-button {
-  min-height: 27px;
-  padding-inline: 8px;
+  min-height: 30px;
+  padding: 0 11px;
   color: #9ee5ef;
   border-color: rgba(104, 196, 218, .42);
+  white-space: nowrap;
 }
 #view-party .public-room-row .watching-label {
   display: inline-flex;
@@ -372,7 +387,7 @@
 @media (max-width: 420px) {
   #orb-stage .rush-stage-kicker { display: none !important; }
   .orb-live-hud > span:last-child { display: none; }
-  #view-party .join-tool #watch-room { grid-column: 2 / 4; width: 100%; }
+  #view-party .watch-live-action { justify-content: space-between; }
 }
 @media (prefers-reduced-motion: reduce) {
   #orb-stage .orb-player-marker.is-holder,
