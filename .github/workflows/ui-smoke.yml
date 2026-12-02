@@ -18,8 +18,6 @@ on:
       - 'humanity-layout-guard.css'
       - 'humanity-atlas-polish.css'
       - 'humanity-layout-fixes.css'
-      - 'humanity-3d-depth.css'
-      - 'planet-surface-noise.svg'
       - 'admin.html'
       - 'admin.css'
       - 'admin.js'
@@ -65,8 +63,9 @@ jobs:
                   const html = await response.text();
                   if (expectedAssets.every(asset => html.includes(asset))) {
                     const [cssResponse, runtimeResponse, globeResponse, textureResponse] = await Promise.all([
-                      fetch(siteUrl + 'humanity-3d-depth.css?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'globe-rush-3d-runtime.js?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'humanity-3d-depth.css?v=3&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'globe-rush-3d-runtime.js?v=3&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'globe.js?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'planet-surface-noise.svg?deployment=' + expectedSha, { cache: 'no-store' })
                     ]);
                     if (cssResponse.ok && runtimeResponse.ok && globeResponse.ok && textureResponse.ok) {
