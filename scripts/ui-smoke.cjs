@@ -295,6 +295,23 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
       await hostPage.locator('#room-game-state:not([hidden])').waitFor({ state: 'visible', timeout: 25000 });
       await guestPage.locator('#room-game-state:not([hidden])').waitFor({ state: 'visible', timeout: 25000 });
       await hostPage.waitForFunction(() => {
+        const timer = document.querySelector('#rush-timer');
+        const seconds = document.querySelector('#rush-seconds');
+        const track = timer?.querySelector('.rush-timer-track');
+        return timer && seconds && /^\\d+$/.test(seconds.textContent.trim()) &&
+          Number(seconds.textContent.trim()) > 0 && track &&
+          getComputedStyle(track).display !== 'none';
+      }, null, { timeout: 12000 });
+      const visibleFuse = await hostPage.evaluate(() => ({
+        seconds: document.querySelector('#rush-seconds')?.textContent.trim(),
+        label: document.querySelector('#rush-timer-label')?.textContent.trim(),
+        trackVisible: getComputedStyle(document.querySelector('.rush-timer-track')).display !== 'none'
+      }));
+      assert.ok(Number(visibleFuse.seconds) > 0, 'Globe Rush should show the exact live seconds remaining.');
+      assert.ok(visibleFuse.trackVisible, 'Globe Rush should show the live shared-fuse progress bar.');
+      console.log('PASS: Visible shared-fuse countdown shows ' + visibleFuse.seconds + ' seconds with a live progress bar.');
+
+      await hostPage.waitForFunction(() => {
         const textureRequest = performance.getEntriesByType('resource')
           .some(entry => /world-countries\.geojson(?:\?|$)/.test(entry.name));
         return window.THREE && window.HumanityGlobeRush3D &&
