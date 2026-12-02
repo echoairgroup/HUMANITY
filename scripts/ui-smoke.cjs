@@ -312,6 +312,40 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
       console.log('PASS: Visible shared-fuse countdown shows ' + visibleFuse.seconds + ' seconds with a live progress bar.');
 
       await hostPage.waitForFunction(() => {
+        const track = document.querySelector('#rush-answer-time-track');
+        const form = document.querySelector('#rush-answer-form');
+        if (!track || !form) return false;
+        const trackRect = track.getBoundingClientRect();
+        const formRect = form.getBoundingClientRect();
+        return getComputedStyle(track).display !== 'none' &&
+          trackRect.height >= 5 && trackRect.bottom <= formRect.top + 1;
+      }, null, { timeout: 12000 });
+      const answerBar = await hostPage.evaluate(() => {
+        const track = document.querySelector('#rush-answer-time-track');
+        const form = document.querySelector('#rush-answer-form');
+        const trackRect = track.getBoundingClientRect();
+        const formRect = form.getBoundingClientRect();
+        return {
+          visible: getComputedStyle(track).display !== 'none',
+          height: trackRect.height,
+          aboveInput: trackRect.bottom <= formRect.top + 1
+        };
+      });
+      assert.ok(answerBar.visible && answerBar.height >= 5 && answerBar.aboveInput,
+        'A visible countdown bar should sit directly above the Globe Rush answer input.');
+      console.log('PASS: Answer countdown bar is visible directly above the answer input.');
+
+      await hostPage.waitForFunction(() => {
+        const diagnostics = window.HumanityGlobeRush3D &&
+          typeof window.HumanityGlobeRush3D.getDiagnostics === 'function' &&
+          window.HumanityGlobeRush3D.getDiagnostics();
+        return diagnostics && diagnostics.orbEarthTexture &&
+          diagnostics.orbRelief && diagnostics.orbClouds &&
+          diagnostics.matchEarthTexture && diagnostics.matchEarthRelief &&
+          diagnostics.matchEarthClouds;
+      }, null, { timeout: 20000 });
+
+      await hostPage.waitForFunction(() => {
         const textureRequest = performance.getEntriesByType('resource')
           .some(entry => /world-countries\.geojson(?:\?|$)/.test(entry.name));
         return window.THREE && window.HumanityGlobeRush3D &&
@@ -323,9 +357,18 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
         countriesRequested: performance.getEntriesByType('resource')
           .some(entry => /world-countries\.geojson(?:\?|$)/.test(entry.name)),
         lobbyCanvas: Boolean(document.querySelector('#party-room .planet-earth-wrap canvas.humanity-3d-canvas')),
-        matchCanvas: Boolean(document.querySelector('#orb-stage canvas.humanity-3d-canvas'))
+        matchCanvas: Boolean(document.querySelector('#orb-stage canvas.humanity-3d-canvas')),
+        textureDiagnostics: window.HumanityGlobeRush3D &&
+          typeof window.HumanityGlobeRush3D.getDiagnostics === 'function'
+          ? window.HumanityGlobeRush3D.getDiagnostics() : null
       }));
       assert.ok(globeRuntime.three, 'Three.js should load for the real 3D Globe Rush scene.');
+      assert.ok(globeRuntime.textureDiagnostics && globeRuntime.textureDiagnostics.orbEarthTexture &&
+        globeRuntime.textureDiagnostics.orbRelief && globeRuntime.textureDiagnostics.orbClouds,
+        'The moving Orb should use the textured Earth surface, relief and cloud layers.');
+      assert.ok(globeRuntime.textureDiagnostics.matchEarthTexture &&
+        globeRuntime.textureDiagnostics.matchEarthRelief && globeRuntime.textureDiagnostics.matchEarthClouds,
+        'The large Earth backdrop should use the textured Earth surface, relief and cloud layers.');
       assert.ok(globeRuntime.runtime, 'The HUMANITY 3D Orb runtime should initialise.');
       assert.ok(globeRuntime.countriesRequested, 'The 3D scene should request the real country geometry.');
       console.log('PASS: Three.js and real country geometry loaded; WebGL canvases: ' +
