@@ -270,6 +270,8 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
       timeout: 60000
     });
     assert.ok(response && response.ok(), 'The second browser should load HUMANITY.');
+    await guestPage.locator('.site-footer').waitFor({ state: 'visible', timeout: 30000 });
+    await dismissCookieNotice(guestPage);
     await guestPage.locator('[data-view="party"]').first().click();
     await guestPage.locator('#view-party:not([hidden])').waitFor({ state: 'visible', timeout: 10000 });
     await guestPage.locator('#party-display-name').fill('LayoutGuest');
@@ -524,6 +526,14 @@ async function checkAdminResponsiveLayout(browser, pageErrors) {
   }
 }
 
+async function dismissCookieNotice(page) {
+  const essentialButton = page.locator('#cookie-notice-essential');
+  if (await essentialButton.isVisible().catch(() => false)) {
+    await essentialButton.click();
+    await page.locator('#cookie-banner').waitFor({ state: 'hidden', timeout: 5000 });
+  }
+}
+
 async function main() {
   await waitForStableApi();
 
@@ -543,6 +553,7 @@ async function main() {
     });
     assert.ok(response && response.ok(), 'GitHub Pages homepage should return a successful response');
     await page.locator('.site-footer').waitFor({ state: 'visible', timeout: 30000 });
+    await dismissCookieNotice(page);
     await page.locator('#daily-start').waitFor({ state: 'attached', timeout: 30000 });
     await sleep(1500);
 
