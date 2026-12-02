@@ -15,6 +15,8 @@ on:
       - 'humanity-layout-guard.css'
       - 'humanity-atlas-polish.css'
       - 'humanity-layout-fixes.css'
+      - 'humanity-3d-depth.css'
+      - 'planet-surface-noise.svg'
       - 'admin.html'
       - 'admin.css'
       - 'admin.js'
@@ -45,35 +47,31 @@ jobs:
           script: |
             const expectedSha = context.sha;
             const deadline = Date.now() + 180000;
+            const expectedAssets = [
+              'humanity-3d-depth.css?v=2',
+              'globe-rush-3d-runtime.js?v=2',
+              'planet-surface-noise.svg'
+            ];
+            const siteUrl = 'https://echoairgroup.github.io/HUMANITY/';
             while (Date.now() < deadline) {
-              const { data } = await github.rest.actions.listWorkflowRunsForRepo({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                branch: 'main',
-                per_page: 100
-              });
-              const pagesRuns = data.workflow_runs.filter(run =>
-                run.head_sha === expectedSha && run.name === 'pages build and deployment'
-              );
-              const successfulPagesRun = pagesRuns.find(run =>
-                run.status === 'completed' && run.conclusion === 'success'
-              );
-              if (successfulPagesRun) {
-                core.info('GitHub Pages published commit ' + expectedSha + '.');
-                return;
-              }
-              const failedPagesRun = pagesRuns.find(run =>
-                run.status === 'completed' &&
-                run.conclusion !== 'cancelled' &&
-                run.conclusion !== 'success'
-              );
-              if (failedPagesRun) {
-                core.setFailed('GitHub Pages failed to publish this commit: ' + failedPagesRun.conclusion);
-                return;
+              try {
+                const response = await fetch(siteUrl + '?deployment=' + expectedSha, {
+                  cache: 'no-store',
+                  headers: { 'Cache-Control': 'no-cache' }
+                });
+                if (response.ok) {
+                  const html = await response.text();
+                  if (expectedAssets.every(asset => html.includes(asset))) {
+                    core.info('GitHub Pages is serving the updated HUMANITY 3D assets for ' + expectedSha + '.');
+                    return;
+                  }
+                }
+              } catch (error) {
+                core.info('GitHub Pages is not reachable yet: ' + error.message);
               }
               await new Promise(resolve => setTimeout(resolve, 5000));
             }
-            core.setFailed('Timed out while waiting for this commit to reach GitHub Pages.');
+            core.setFailed('Timed out while waiting for the updated HUMANITY assets to be served by GitHub Pages.');
       - name: Install Playwright
         run: |
           npm init -y
