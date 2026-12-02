@@ -299,7 +299,7 @@
 
     // A restrained angry expression is etched into the near side of the Moon.
     // It keeps the familiar game character readable without covering its craters.
-    const faceX = width * 0.5;
+    const faceX = width * 0.25;
     const faceY = height * 0.5;
     surface.save();
     surface.lineCap = 'round';
@@ -678,14 +678,14 @@
           const progress = Math.min(1, (now - world.flight.startedAt) / world.flight.duration);
           const eased = 1 - Math.pow(1 - progress, 3);
           orb.group.position.copy(world.flight.curve.getPoint(eased));
-          orb.group.rotation.y += still ? 0 : 0.018;
+          orb.group.rotation.y += still ? 0 : 0.003;
           orb.group.scale.setScalar(1 + Math.sin(progress * Math.PI) * 0.2);
           if (progress >= 1) world.flight = null;
         } else if (orb.group.visible) {
           const pulse = still ? 1 : 1 + Math.sin(now * (0.003 + world.pressure * 0.004)) * (0.025 + world.pressure * 0.085);
           orb.group.scale.setScalar(pulse);
           if (!still) {
-            orb.group.rotation.y += 0.0018;
+            orb.group.rotation.y += 0.0007;
           }
         }
         if (world.burst) {
