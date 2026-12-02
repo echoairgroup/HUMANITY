@@ -489,3 +489,14 @@ body.globe-rush-active #view-daily .complete-icon {
     justify-self: start;
   }
 }
+
+/* Atlas Daily — compositor-friendly Earth globe motion */
+#view-daily .atlas-planet-earth {
+  will-change: transform, translate;
+  backface-visibility: hidden;
+}
+
+@keyframes atlas-earth-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -10px; }
+}
