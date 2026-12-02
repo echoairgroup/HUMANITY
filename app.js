@@ -1643,11 +1643,11 @@
       if (state.isLeavingRoom || !state.roomCode || (!state.isSpectator && !state.resumeToken)) return;
       connectSocket(state.isSpectator
         ? { type: 'spectate_room', code: state.roomCode, nickname: nickname() }
-        : { type: 'reconnect', code: state.roomCode, resumeToken: state.resumeToken });
+        : { type: 'reconnect', code: state.roomCode, resumeToken: state.resumeToken }, state.isSpectator);
     }, delay);
   }
-  function connectSocket(action) {
-    if (action && action.type !== 'reconnect') {
+  function connectSocket(action, preserveRetryCount) {
+    if (action && action.type !== 'reconnect' && !preserveRetryCount) {
       state.isLeavingRoom = false;
       state.reconnectAttempts = 0;
     }
