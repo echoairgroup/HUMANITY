@@ -17,6 +17,14 @@
   let matchWorld = null;
   let lobbyWorld = null;
 
+  function makeSeededRandom(seed) {
+    let value = seed >>> 0;
+    return function () {
+      value = (value * 1664525 + 1013904223) >>> 0;
+      return value / 4294967296;
+    };
+  }
+
   function makeWorldTexture() {
     if (texturePromise) return texturePromise;
     texturePromise = fetch('./world-countries.geojson', { cache: 'force-cache' })
@@ -25,17 +33,25 @@
         return response.json();
       })
       .then(geo => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 2048;
-        canvas.height = 1024;
-        const context = canvas.getContext('2d', { alpha: false });
-        if (!context) throw new Error('Canvas texture unavailable');
-        context.fillStyle = '#0a3153';
-        context.fillRect(0, 0, canvas.width, canvas.height);
-
-        const palette = ['#2a9d82', '#329f87', '#258d7e', '#41a98c', '#2e927f', '#3aa58b'];
+        const width = 2048;
+        const height = 1024;
         const features = Array.isArray(geo.features) ? geo.features : [];
-        const drawPolygon = (polygon, fill) => {
+        const random = makeSeededRandom(82741);
+
+        function createCanvas() {
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          return canvas;
+        }
+
+        function eachPolygon(geometry, callback) {
+          if (!geometry || !geometry.coordinates) return;
+          if (geometry.type === 'Polygon') callback(geometry.coordinates);
+          else if (geometry.type === 'MultiPolygon') geometry.coordinates.forEach(callback);
+        }
+
+        function drawPolygon(context, polygon, fill, stroke, lineWidth) {
           if (!Array.isArray(polygon)) return;
           context.beginPath();
           polygon.forEach(ring => {
@@ -46,9 +62,9 @@
               const longitude = Number(point[0]);
               const latitude = Number(point[1]);
               if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return;
-              const x = ((longitude + 180) / 360) * canvas.width;
-              const y = ((90 - Math.max(-90, Math.min(90, latitude))) / 180) * canvas.height;
-              if (index && previousX !== null && Math.abs(x - previousX) > canvas.width * 0.5) {
+              const x = ((longitude + 180) / 360) * width;
+              const y = ((90 - Math.max(-90, Math.min(90, latitude))) / 180) * height;
+              if (index && previousX !== null && Math.abs(x - previousX) > width * 0.5) {
                 context.moveTo(x, y);
               } else if (index === 0) {
                 context.moveTo(x, y);
@@ -61,24 +77,169 @@
           });
           context.fillStyle = fill;
           context.fill('evenodd');
-          context.strokeStyle = 'rgba(177, 235, 220, 0.48)';
-          context.lineWidth = 1.1;
-          context.stroke();
+          if (stroke) {
+            context.strokeStyle = stroke;
+            context.lineWidth = lineWidth || 1;
+            context.lineJoin = 'round';
+            context.stroke();
+          }
+        }
+
+        function averageAbsoluteLatitude(coordinates) {
+          let total = 0;
+          let count = 0;
+          function visit(value) {
+            if (!Array.isArray(value)) return;
+            if (value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number') {
+              total += Math.abs(value[1]);
+              count += 1;
+              return;
+            }
+            value.forEach(visit);
+          }
+          visit(coordinates);
+          return count ? total / count : 35;
+        }
+
+        // Ocean colour is a blue bathymetric gradient, rather than a flat fill.
+        const surfaceCanvas = createCanvas();
+        const surfaceContext = surfaceCanvas.getContext('2d', { alpha: false });
+        if (!surfaceContext) throw new Error('Earth surface canvas unavailable');
+        const ocean = surfaceContext.createLinearGradient(0, 0, 0, height);
+        ocean.addColorStop(0, '#123e61');
+        ocean.addColorStop(0.28, '#0b4a70');
+        ocean.addColorStop(0.58, '#075078');
+        ocean.addColorStop(1, '#082b50');
+        surfaceContext.fillStyle = ocean;
+        surfaceContext.fillRect(0, 0, width, height);
+
+        const currentColours = ['rgba(75, 166, 203, .08)', 'rgba(24, 108, 151, .1)', 'rgba(133, 202, 221, .055)'];
+        surfaceContext.save();
+        for (let index = 0; index < 38; index += 1) {
+          const x = random() * width;
+          const y = random() * height;
+          const rx = 55 + random() * 210;
+          const ry = 8 + random() * 42;
+          surfaceContext.beginPath();
+          surfaceContext.ellipse(x, y, rx, ry, (random() - 0.5) * 0.7, 0, Math.PI * 2);
+          surfaceContext.fillStyle = currentColours[index % currentColours.length];
+          surfaceContext.fill();
+        }
+        surfaceContext.restore();
+
+        // The real GeoJSON coastlines are the land source. Latitude-aware colours
+        // add believable vegetation, dry regions and polar terrain.
+        const landPalette = {
+          tropical: ['#4f8956', '#67965d', '#789b61', '#568c62', '#8a9e68'],
+          temperate: ['#6b9569', '#829d70', '#9ca77a', '#72966e', '#a8a47a'],
+          arid: ['#b2a079', '#c2aa7e', '#9d9a70', '#b0aa83'],
+          polar: ['#aebdb7', '#c0c6be', '#a0b0ad']
         };
+        const bumpCanvas = createCanvas();
+        const bumpContext = bumpCanvas.getContext('2d', { willReadFrequently: true });
+        if (!bumpContext) throw new Error('Earth relief canvas unavailable');
+        bumpContext.fillStyle = '#091b2b';
+        bumpContext.fillRect(0, 0, width, height);
 
         features.forEach((feature, index) => {
           const geometry = feature && feature.geometry;
           if (!geometry || !geometry.coordinates) return;
-          const fill = palette[index % palette.length];
-          if (geometry.type === 'Polygon') drawPolygon(geometry.coordinates, fill);
-          else if (geometry.type === 'MultiPolygon') geometry.coordinates.forEach(polygon => drawPolygon(polygon, fill));
+          const latitude = averageAbsoluteLatitude(geometry.coordinates);
+          const palette = latitude > 66 ? landPalette.polar :
+            latitude < 18 ? landPalette.tropical :
+              latitude < 42 ? landPalette.temperate : landPalette.arid;
+          const fill = palette[Math.floor(random() * palette.length)];
+          eachPolygon(geometry, polygon => {
+            drawPolygon(surfaceContext, polygon, fill, 'rgba(191, 224, 207, .52)', 1.05);
+            drawPolygon(bumpContext, polygon, '#929b8c', null, 0);
+          });
         });
 
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = 4;
-        texture.needsUpdate = true;
-        return texture;
+        // A fine, tileable grain keeps ocean and land from looking like flat vector paint.
+        const grainCanvas = document.createElement('canvas');
+        grainCanvas.width = 128;
+        grainCanvas.height = 128;
+        const grainContext = grainCanvas.getContext('2d');
+        if (grainContext) {
+          const grain = grainContext.createImageData(128, 128);
+          for (let index = 0; index < grain.data.length; index += 4) {
+            const value = 105 + Math.floor(random() * 120);
+            grain.data[index] = value;
+            grain.data[index + 1] = value;
+            grain.data[index + 2] = value;
+            grain.data[index + 3] = 74;
+          }
+          grainContext.putImageData(grain, 0, 0);
+          const pattern = surfaceContext.createPattern(grainCanvas, 'repeat');
+          if (pattern) {
+            surfaceContext.save();
+            surfaceContext.globalCompositeOperation = 'soft-light';
+            surfaceContext.globalAlpha = 0.24;
+            surfaceContext.fillStyle = pattern;
+            surfaceContext.fillRect(0, 0, width, height);
+            surfaceContext.restore();
+          }
+        }
+
+        // Turn the country mask into a subtle relief map for the Three.js material.
+        const bumpPixels = bumpContext.getImageData(0, 0, width, height);
+        const bumpData = bumpPixels.data;
+        for (let index = 0; index < bumpData.length; index += 4) {
+          const isLand = bumpData[index] > 35;
+          const variation = (random() - 0.5) * (isLand ? 34 : 5);
+          const elevation = Math.max(0, Math.min(255, (isLand ? 137 : 16) + variation));
+          bumpData[index] = elevation;
+          bumpData[index + 1] = elevation;
+          bumpData[index + 2] = elevation;
+          bumpData[index + 3] = 255;
+        }
+        bumpContext.putImageData(bumpPixels, 0, 0);
+
+        // A transparent cloud map creates a second, independently moving shell.
+        const cloudCanvas = createCanvas();
+        const cloudContext = cloudCanvas.getContext('2d');
+        if (!cloudContext) throw new Error('Earth cloud canvas unavailable');
+        cloudContext.lineCap = 'round';
+        for (let index = 0; index < 210; index += 1) {
+          const startX = random() * width;
+          const startY = 90 + random() * (height - 180);
+          const length = 65 + random() * 330;
+          const drift = (random() - 0.5) * 34;
+          cloudContext.beginPath();
+          cloudContext.moveTo(startX, startY);
+          cloudContext.bezierCurveTo(
+            startX + length * 0.25, startY + drift,
+            startX + length * 0.68, startY - drift * 0.8,
+            startX + length, startY + drift * 0.25
+          );
+          cloudContext.strokeStyle = 'rgba(239, 248, 255, ' + (0.055 + random() * 0.13).toFixed(3) + ')';
+          cloudContext.lineWidth = 1.5 + random() * 5.5;
+          cloudContext.filter = index % 3 === 0 ? 'blur(2px)' : 'blur(.8px)';
+          cloudContext.stroke();
+        }
+        cloudContext.filter = 'none';
+        for (let index = 0; index < 48; index += 1) {
+          const x = random() * width;
+          const y = 110 + random() * (height - 220);
+          cloudContext.beginPath();
+          cloudContext.ellipse(x, y, 18 + random() * 62, 3 + random() * 13, (random() - 0.5) * 0.5, 0, Math.PI * 2);
+          cloudContext.fillStyle = 'rgba(246, 251, 255, ' + (0.025 + random() * 0.055).toFixed(3) + ')';
+          cloudContext.fill();
+        }
+
+        function makeTexture(canvas, colourTexture) {
+          const texture = new THREE.CanvasTexture(canvas);
+          if (colourTexture) texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = 4;
+          texture.needsUpdate = true;
+          return texture;
+        }
+
+        return {
+          surface: makeTexture(surfaceCanvas, true),
+          bump: makeTexture(bumpCanvas, false),
+          clouds: makeTexture(cloudCanvas, true)
+        };
       })
       .catch(error => {
         console.warn('HUMANITY 3D globe is using its visual fallback:', error.message);
@@ -105,27 +266,51 @@
     return stars;
   }
 
-  function buildEarth(scene, texture, radius) {
+  function buildEarth(scene, textures, radius) {
     const group = new THREE.Group();
-    const geometry = new THREE.SphereGeometry(radius, 72, 54);
+    const geometry = new THREE.SphereGeometry(radius, 96, 72);
     const material = new THREE.MeshStandardMaterial({
-      color: texture ? 0xffffff : 0x268b89,
-      map: texture || null,
-      roughness: 0.94,
-      metalness: 0.015
+      color: 0xffffff,
+      map: textures.surface,
+      bumpMap: textures.bump,
+      bumpScale: 0.032,
+      roughness: 0.86,
+      metalness: 0.018
     });
     const globe = new THREE.Mesh(geometry, material);
     group.add(globe);
 
+    const clouds = new THREE.Mesh(
+      new THREE.SphereGeometry(radius * 1.014, 80, 60),
+      new THREE.MeshStandardMaterial({
+        map: textures.clouds,
+        transparent: true,
+        opacity: 0.42,
+        alphaTest: 0.01,
+        depthWrite: false,
+        roughness: 1,
+        metalness: 0
+      })
+    );
+    clouds.renderOrder = 2;
+    group.add(clouds);
+
     const atmosphere = new THREE.Mesh(
-      new THREE.SphereGeometry(radius * 1.045, 48, 36),
-      new THREE.MeshBasicMaterial({ color: 0x64c9f3, transparent: true, opacity: 0.2, side: THREE.BackSide })
+      new THREE.SphereGeometry(radius * 1.045, 64, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0x62c8fa,
+        transparent: true,
+        opacity: 0.19,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
     );
     group.add(atmosphere);
 
     const glow = new THREE.Mesh(
-      new THREE.SphereGeometry(radius * 1.11, 40, 30),
-      new THREE.MeshBasicMaterial({ color: 0x2c8ce4, transparent: true, opacity: 0.065, side: THREE.BackSide })
+      new THREE.SphereGeometry(radius * 1.11, 48, 36),
+      new THREE.MeshBasicMaterial({ color: 0x2c8ce4, transparent: true, opacity: 0.055, side: THREE.BackSide, depthWrite: false })
     );
     group.add(glow);
 
@@ -145,7 +330,7 @@
     ringB.rotation.y = 0.54;
     group.add(ringB);
     scene.add(group);
-    return { group, globe, atmosphere, ringA, ringB };
+    return { group, globe, clouds, atmosphere, ringA, ringB };
   }
 
   function buildWorld(container, options, texture) {
@@ -168,10 +353,10 @@
     camera.position.set(0, 0, options.distance);
     camera.lookAt(0, 0, 0);
 
-    const ambient = new THREE.AmbientLight(0x8db8db, 1.35);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.25);
+    const ambient = new THREE.AmbientLight(0x8db8db, 0.92);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.15);
     keyLight.position.set(-4.5, 5, 7);
-    const rimLight = new THREE.PointLight(0x3aa9f4, 2.2, 20);
+    const rimLight = new THREE.PointLight(0x3aa9f4, 1.75, 20);
     rimLight.position.set(4, -2, 4);
     scene.add(ambient, keyLight, rimLight);
 
@@ -182,7 +367,7 @@
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.04;
     renderer.domElement.className = 'humanity-3d-canvas';
     renderer.domElement.setAttribute('aria-hidden', 'true');
     container.appendChild(renderer.domElement);
@@ -236,35 +421,65 @@
     );
   }
 
-  function createMatchOrb(world, texture) {
+  function createMatchOrb(world, textures) {
     const group = new THREE.Group();
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.42, 44, 32),
+      new THREE.SphereGeometry(0.42, 72, 54),
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
-        map: texture || null,
-        emissive: 0x268dd8,
-        emissiveIntensity: 0.8,
-        metalness: 0.14,
-        roughness: 0.32
+        map: textures.surface,
+        bumpMap: textures.bump,
+        bumpScale: 0.026,
+        emissive: 0x071c2b,
+        emissiveIntensity: 0.09,
+        metalness: 0.02,
+        roughness: 0.82
       })
     );
     group.add(core);
 
+    const clouds = new THREE.Mesh(
+      new THREE.SphereGeometry(0.428, 64, 48),
+      new THREE.MeshStandardMaterial({
+        map: textures.clouds,
+        transparent: true,
+        opacity: 0.46,
+        alphaTest: 0.01,
+        depthWrite: false,
+        roughness: 1,
+        metalness: 0
+      })
+    );
+    clouds.renderOrder = 2;
+    group.add(clouds);
+
+    const atmosphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.455, 56, 42),
+      new THREE.MeshBasicMaterial({
+        color: 0x59c7f7,
+        transparent: true,
+        opacity: 0.16,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    group.add(atmosphere);
+
     const halo = new THREE.Mesh(
       new THREE.SphereGeometry(0.57, 32, 24),
-      new THREE.MeshBasicMaterial({ color: 0x53c9f5, transparent: true, opacity: 0.13, side: THREE.BackSide })
+      new THREE.MeshBasicMaterial({ color: 0x53c9f5, transparent: true, opacity: 0.13, side: THREE.BackSide, depthWrite: false })
     );
     group.add(halo);
 
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(0.64, 0.018, 8, 64),
-      new THREE.MeshBasicMaterial({ color: 0xffd18c, transparent: true, opacity: 0.86 })
+      new THREE.MeshBasicMaterial({ color: 0x9be8f6, transparent: true, opacity: 0.72 })
     );
     ring.rotation.x = Math.PI * 0.42;
     group.add(ring);
     world.scene.add(group);
-    return { group, core, halo, ring };
+    return { group, core, clouds, atmosphere, halo, ring };
   }
 
   function init() {
@@ -326,10 +541,13 @@
     const remaining = Math.max(0, Number(remainingMs) || 0);
     const duration = Math.max(1, Number(durationMs) || 20000);
     matchWorld.pressure = Math.max(0, Math.min(1, (5000 - remaining) / 5000));
-    const color = new THREE.Color(0x9feaff).lerp(new THREE.Color(0xff6e79), matchWorld.pressure);
+    const color = new THREE.Color(0x2f9fc7).lerp(new THREE.Color(0xff815d), matchWorld.pressure);
+    // Keep the actual Earth map untinted; pressure is shown as a controlled edge glow.
+    matchWorld.orb.core.material.color.setHex(0xffffff);
     matchWorld.orb.core.material.emissive.copy(color);
-    matchWorld.orb.core.material.color.copy(color).lerp(new THREE.Color(0xffffff), 0.3);
+    matchWorld.orb.core.material.emissiveIntensity = 0.08 + matchWorld.pressure * 0.48;
     matchWorld.orb.ring.material.color.copy(color);
+    matchWorld.orb.halo.material.opacity = 0.13 + matchWorld.pressure * 0.1;
   }
 
   function explode() {
@@ -373,6 +591,7 @@
       world.resize();
       if (!still) {
         world.earth.globe.rotation.y += index === 0 ? 0.0009 : 0.0016;
+        if (world.earth.clouds) world.earth.clouds.rotation.y += index === 0 ? 0.0013 : 0.0021;
         world.earth.group.rotation.z = Math.sin(now * 0.00018) * 0.025;
         if (world.earth.ringA) world.earth.ringA.rotation.z += 0.00035;
         if (world.earth.ringB) world.earth.ringB.rotation.z -= 0.00022;
@@ -389,13 +608,17 @@
           const progress = Math.min(1, (now - world.flight.startedAt) / world.flight.duration);
           const eased = 1 - Math.pow(1 - progress, 3);
           orb.group.position.copy(world.flight.curve.getPoint(eased));
-          orb.group.rotation.y += still ? 0 : 0.035;
-          orb.group.scale.setScalar(1 + Math.sin(progress * Math.PI) * 0.24);
+          orb.group.rotation.y += still ? 0 : 0.018;
+          if (orb.clouds) orb.clouds.rotation.y += still ? 0 : 0.042;
+          orb.group.scale.setScalar(1 + Math.sin(progress * Math.PI) * 0.2);
           if (progress >= 1) world.flight = null;
         } else if (orb.group.visible) {
           const pulse = still ? 1 : 1 + Math.sin(now * (0.003 + world.pressure * 0.004)) * (0.025 + world.pressure * 0.085);
           orb.group.scale.setScalar(pulse);
-          if (!still) orb.group.rotation.y += 0.003;
+          if (!still) {
+            orb.group.rotation.y += 0.0018;
+            if (orb.clouds) orb.clouds.rotation.y += 0.0045;
+          }
         }
         if (world.burst) {
           const elapsed = Math.min(1, (now - world.burst.startedAt) / world.burst.duration);
@@ -430,6 +653,18 @@
       if (!matchWorld) return;
       const holder = matchWorld.container.querySelector('.orb-player-marker.is-holder');
       if (holder) setHolder(holder.dataset.playerId);
+    },
+    getDiagnostics: function () {
+      const earthMaterial = matchWorld && matchWorld.earth && matchWorld.earth.globe.material;
+      const orb = matchWorld && matchWorld.orb;
+      return {
+        matchEarthTexture: Boolean(earthMaterial && earthMaterial.map),
+        matchEarthRelief: Boolean(earthMaterial && earthMaterial.bumpMap),
+        matchEarthClouds: Boolean(matchWorld && matchWorld.earth && matchWorld.earth.clouds && matchWorld.earth.clouds.material.map),
+        orbEarthTexture: Boolean(orb && orb.core.material.map),
+        orbRelief: Boolean(orb && orb.core.material.bumpMap),
+        orbClouds: Boolean(orb && orb.clouds && orb.clouds.material.map)
+      };
     }
   };
 
