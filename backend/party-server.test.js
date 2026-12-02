@@ -140,6 +140,7 @@ test('Globe Rush spectators are read-only and do not occupy player seats', async
   assert.equal(spectatorState.spectatorCount, 1);
   assert.equal(spectatorState.phase, 'playing');
 
+  await new Promise(resolve => setTimeout(resolve, 110));
   spectator.send({ type: 'chat_message', text: 'I should not be able to chat as a spectator.' });
   const readOnlyError = await spectator.waitFor(message =>
     message.type === 'error' && message.code === 'spectator_read_only', 12000, 'read-only error for chat' 
