@@ -269,10 +269,13 @@
   function buildEarth(scene, textures, radius) {
     const group = new THREE.Group();
     const geometry = new THREE.SphereGeometry(radius, 96, 72);
+    const surfaceTexture = textures && textures.surface ? textures.surface : null;
+    const reliefTexture = textures && textures.bump ? textures.bump : null;
+    const cloudTexture = textures && textures.clouds ? textures.clouds : null;
     const material = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      map: textures.surface,
-      bumpMap: textures.bump,
+      map: surfaceTexture,
+      bumpMap: reliefTexture,
       bumpScale: 0.032,
       roughness: 0.86,
       metalness: 0.018
@@ -283,7 +286,7 @@
     const clouds = new THREE.Mesh(
       new THREE.SphereGeometry(radius * 1.014, 80, 60),
       new THREE.MeshStandardMaterial({
-        map: textures.clouds,
+        map: cloudTexture,
         transparent: true,
         opacity: 0.42,
         alphaTest: 0.01,
@@ -423,12 +426,15 @@
 
   function createMatchOrb(world, textures) {
     const group = new THREE.Group();
+    const surfaceTexture = textures && textures.surface ? textures.surface : null;
+    const reliefTexture = textures && textures.bump ? textures.bump : null;
+    const cloudTexture = textures && textures.clouds ? textures.clouds : null;
     const core = new THREE.Mesh(
       new THREE.SphereGeometry(0.42, 72, 54),
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
-        map: textures.surface,
-        bumpMap: textures.bump,
+        map: surfaceTexture,
+        bumpMap: reliefTexture,
         bumpScale: 0.026,
         emissive: 0x071c2b,
         emissiveIntensity: 0.09,
@@ -441,7 +447,7 @@
     const clouds = new THREE.Mesh(
       new THREE.SphereGeometry(0.428, 64, 48),
       new THREE.MeshStandardMaterial({
-        map: textures.clouds,
+        map: cloudTexture,
         transparent: true,
         opacity: 0.46,
         alphaTest: 0.01,
