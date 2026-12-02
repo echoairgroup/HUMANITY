@@ -46,6 +46,7 @@ jobs:
           node --check ../admin.js
           node --check ../app.js
           node --check ../globe.js
+          node --check ../globe-rush-3d-runtime.js
           node --check arcade.js
           node -e "const fs = require('node:fs'); const w = JSON.parse(fs.readFileSync('../world-countries.geojson', 'utf8')); if (w.type !== 'FeatureCollection' || !Array.isArray(w.features) || w.features.length < 150) process.exit(1); console.log('Validated ' + w.features.length + ' Natural Earth country features.')"
       - name: Run geography engine tests
