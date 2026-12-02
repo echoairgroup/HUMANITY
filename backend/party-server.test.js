@@ -51,6 +51,16 @@ function peer(url) {
       socket.once('error', reject);
     }),
     waitFor,
+    discard(predicate) {
+      let removed = 0;
+      for (let index = messages.length - 1; index >= 0; index -= 1) {
+        if (predicate(messages[index])) {
+          messages.splice(index, 1);
+          removed += 1;
+        }
+      }
+      return removed;
+    },
     send(message) {
       assert.equal(socket.readyState, WebSocket.OPEN);
       socket.send(JSON.stringify(message));
@@ -154,6 +164,13 @@ test('Globe Rush spectators are read-only and do not occupy player seats', async
   );
   assert.match(secondReadOnlyError.message, /read-only/i);
 
+  const oneSpectator = await host.waitFor(message =>
+    message.type === 'room_state' && message.spectatorCount === 1,
+    12000, 'host sees the spectator join'
+  );
+  assert.equal(oneSpectator.players.length, 2);
+  host.discard(message => message.type === 'room_state' && message.spectatorCount === 0);
+  await new Promise(resolve => setTimeout(resolve, 110));
   spectator.send({ type: 'leave_room' });
   const noSpectators = await host.waitFor(message =>
     message.type === 'room_state' && message.spectatorCount === 0, 12000, 'spectator count returned to zero' 
