@@ -432,7 +432,7 @@ async function verifiedStoredWikidataNames(question, extra) {
   if (!approvedBy.includes('wikidata')) return null;
 
   const sourceUrl = String(extra.source_url || '');
-  const entityId = (sourceUrl.match(/Q\\d+/) || [])[0];
+  const entityId = (sourceUrl.match(/Q\d+/) || [])[0];
   if (!entityId) return null;
 
   const cacheKey = String(question.topicId || question.id) + ':' +
