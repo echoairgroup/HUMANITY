@@ -10,11 +10,13 @@ function peer(url) {
   const socket = new WebSocket(url);
   const messages = [];
   const waiters = [];
+  const received = [];
 
   socket.on('message', raw => {
     let message;
     try { message = JSON.parse(raw.toString()); }
     catch (_) { return; }
+    received.push([message.type, message.code || message.phase || message.spectatorCount || ''].join(':'));
     const index = waiters.findIndex(waiter => waiter.predicate(message));
     if (index >= 0) {
       const [waiter] = waiters.splice(index, 1);
@@ -25,7 +27,7 @@ function peer(url) {
     }
   });
 
-  function waitFor(predicate, timeoutMs = 12000) {
+  function waitFor(predicate, timeoutMs = 12000, description = 'matching message') {
     const existing = messages.findIndex(predicate);
     if (existing >= 0) return Promise.resolve(messages.splice(existing, 1)[0]);
     return new Promise((resolve, reject) => {
@@ -35,7 +37,7 @@ function peer(url) {
         timer: setTimeout(() => {
           const index = waiters.indexOf(waiter);
           if (index >= 0) waiters.splice(index, 1);
-          reject(new Error('Timed out waiting for a Globe Rush WebSocket event.'));
+          reject(new Error('Timed out waiting for ' + description + '. Received: ' + received.slice(-18).join(', ')));
         }, timeoutMs)
       };
       waiters.push(waiter);
@@ -101,7 +103,7 @@ test('Globe Rush spectators are read-only and do not occupy player seats', async
     avatarKey: 'mercury',
     settings: { countdownSeconds: 0 }
   });
-  const hostJoined = await host.waitFor(message => message.type === 'joined');
+  const hostJoined = await host.waitFor(message => message.type === 'joined', 12000, 'host joined room');
   assert.match(hostJoined.roomCode, /^[A-HJ-NP-Z2-9]{6}$/);
 
   guest.send({
@@ -110,10 +112,10 @@ test('Globe Rush spectators are read-only and do not occupy player seats', async
     nickname: 'Guest Two',
     avatarKey: 'mercury'
   });
-  await guest.waitFor(message => message.type === 'joined');
+  await guest.waitFor(message => message.type === 'joined', 12000, 'guest joined room');
 
   host.send({ type: 'start_game' });
-  await host.waitFor(message => message.type === 'game_started');
+  await host.waitFor(message => message.type === 'game_started', 12000, 'game started');
 
   const spectator = peer(url);
   peers.push(spectator);
@@ -125,12 +127,12 @@ test('Globe Rush spectators are read-only and do not occupy player seats', async
   });
 
   const spectatorJoined = await spectator.waitFor(message =>
-    message.type === 'joined' && message.spectator === true
+    message.type === 'joined' && message.spectator === true, 12000, 'spectator joined' 
   );
   assert.equal(spectatorJoined.playerId, null);
 
   const spectatorState = await spectator.waitFor(message =>
-    message.type === 'room_state' && message.viewerIsSpectator === true
+    message.type === 'room_state' && message.viewerIsSpectator === true, 12000, 'spectator room state' 
   );
   assert.equal(spectatorState.players.length, 2);
   assert.equal(spectatorState.players.some(player => player.isYou), false);
@@ -139,20 +141,20 @@ test('Globe Rush spectators are read-only and do not occupy player seats', async
 
   spectator.send({ type: 'chat_message', text: 'I should not be able to chat as a spectator.' });
   const readOnlyError = await spectator.waitFor(message =>
-    message.type === 'error' && message.code === 'spectator_read_only'
+    message.type === 'error' && message.code === 'spectator_read_only', 12000, 'read-only error for chat' 
   );
   assert.match(readOnlyError.message, /read-only/i);
 
   await new Promise(resolve => setTimeout(resolve, 110));
   spectator.send({ type: 'start_game' });
   const secondReadOnlyError = await spectator.waitFor(message =>
-    message.type === 'error' && message.code === 'spectator_read_only'
+    message.type === 'error' && message.code === 'spectator_read_only', 12000, 'read-only error for start' 
   );
   assert.match(secondReadOnlyError.message, /read-only/i);
 
   spectator.send({ type: 'leave_room' });
   const noSpectators = await host.waitFor(message =>
-    message.type === 'room_state' && message.spectatorCount === 0
+    message.type === 'room_state' && message.spectatorCount === 0, 12000, 'spectator count returned to zero' 
   );
   assert.equal(noSpectators.players.length, 2);
   assert.equal(noSpectators.phase, 'playing');
