@@ -2169,9 +2169,9 @@
       playSound(seconds <= 2 ? 'critical' : 'warning');
     }
     const progress = Math.max(0, Math.min(100, (remaining / duration) * 100));
-    $('#rush-seconds').textContent = '●';
-    $('#rush-timer-label').textContent = seconds <= 5 ? 'FUSE PRESSURE' : 'FUSE ACTIVE';
-    $('#rush-timer').setAttribute('aria-label', 'A hidden shared fuse is running. The timer never pauses when the Orb moves.');
+    $('#rush-seconds').textContent = String(seconds);
+    $('#rush-timer-label').textContent = seconds <= 5 ? 'SECONDS LEFT · CRITICAL' : 'SECONDS LEFT';
+    $('#rush-timer').setAttribute('aria-label', seconds + ' seconds remaining on the shared fuse. The timer keeps running when the Orb is passed.');
     if (window.HumanityGlobeRush3D) window.HumanityGlobeRush3D.setPressure(remaining, duration);
     const holderMarkerId = String(holderId || '');
     document.querySelectorAll('#orb-player-field .orb-player-marker').forEach(marker => {
