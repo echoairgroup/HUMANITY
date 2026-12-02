@@ -47,7 +47,7 @@ test('Wikidata answer verification recognises all regional and open-ended questi
     [{ id: 'african-landmarks' }, ['landmark', 'monument', 'historic building', 'heritage site', 'memorial', 'tower', 'statue']],
     [{ id: 'north-america-countries' }, ['country', 'sovereign state']],
     [{ id: 'southeast-asia-countries' }, ['country', 'sovereign state']],
-    [{ id: 'popular-snacks' }, ['snack', 'food', 'pastry', 'confectionery', 'dessert', 'street food']],
+    [{ id: 'popular-snacks' }, ['snack', 'pastry', 'confectionery', 'dessert', 'street food']],
     [{ id: 'rush-world-waterfalls-v3', topicId: 'world-waterfalls' }, ['waterfall']],
     [{ id: 'rush-olympic-sports-v2', topicId: 'olympic-sports' }, ['olympic sport', 'sport at the olympic games', 'sport contested at the olympic games']]
   ];
@@ -59,6 +59,78 @@ test('Wikidata answer verification recognises all regional and open-ended questi
   assert.deepEqual(engine.wikidataExpectedTypes({ id: 'north-america-countries' }).regions, ['north america']);
   assert.deepEqual(engine.wikidataExpectedTypes({ id: 'southeast-asia-countries' }).regions, ['southeast asia']);
   assert.equal(engine.wikidataExpectedTypes({ id: 'flag-colours-blue-white-red' }), null);
+  assert.deepEqual(engine.wikidataExpectedTypes({ id: 'rush-world-waterfalls-v3' }).terms, ['waterfall']);
+  assert.deepEqual(engine.wikidataExpectedTypes({ id: 'european-major-cities' }).regions, ['europe']);
+  assert.deepEqual(engine.wikidataExpectedTypes({ id: 'european-rivers' }).regions, ['europe']);
+});
+
+test('automatically discovered country answers must be sovereign states in the requested region', () => {
+  const france = {
+    label: 'France',
+    match: { text: 'France' },
+    description: 'sovereign state in Europe',
+    claims: { P31: [{ mainsnak: { datavalue: { value: { id: 'Q3624078' } } } }] }
+  };
+  const england = {
+    label: 'England',
+    match: { text: 'England' },
+    description: 'constituent country of the United Kingdom',
+    claims: { P31: [{ mainsnak: { datavalue: { value: { id: 'Q3336843' } } } }] }
+  };
+  assert.equal(engine.wikidataCandidateMatches({ id: 'europe-countries' }, france, 'France'), true);
+  assert.equal(engine.wikidataCandidateMatches({ id: 'europe-countries' }, england, 'England'), false);
+  assert.equal(engine.wikidataCandidateMatches({ id: 'north-america-countries' }, france, 'France'), false);
+});
+
+test('automatically discovered regional cities and rivers must belong to the requested region', () => {
+  const berlin = {
+    label: 'Berlin',
+    match: { text: 'Berlin' },
+    description: 'capital and largest city of Germany'
+  };
+  const tokyo = {
+    label: 'Tokyo',
+    match: { text: 'Tokyo' },
+    description: 'capital and largest city of Japan'
+  };
+  const rhine = {
+    label: 'Rhine',
+    match: { text: 'Rhine' },
+    description: 'river in Germany'
+  };
+  const amazon = {
+    label: 'Amazon River',
+    match: { text: 'Amazon River' },
+    description: 'river in Brazil'
+  };
+  assert.equal(engine.wikidataCandidateMatches({ id: 'european-major-cities' }, berlin, 'Berlin'), true);
+  assert.equal(engine.wikidataCandidateMatches({ id: 'european-major-cities' }, tokyo, 'Tokyo'), false);
+  assert.equal(engine.wikidataCandidateMatches({ id: 'european-rivers' }, rhine, 'Rhine'), true);
+  assert.equal(engine.wikidataCandidateMatches({ id: 'european-rivers' }, amazon, 'Amazon River'), false);
+});
+
+test('landlocked capital auto-discovery rejects coastal-country capitals', () => {
+  const vienna = {
+    label: 'Vienna',
+    match: { text: 'Vienna' },
+    description: 'capital and largest city of Austria'
+  };
+  const berlin = {
+    label: 'Berlin',
+    match: { text: 'Berlin' },
+    description: 'capital and largest city of Germany'
+  };
+  assert.equal(engine.wikidataCandidateMatches({ id: 'landlocked-capitals' }, vienna, 'Vienna'), true);
+  assert.equal(engine.wikidataCandidateMatches({ id: 'landlocked-capitals' }, berlin, 'Berlin'), false);
+});
+
+test('ambiguous and partial place names are not accepted as country or island aliases', () => {
+  assert.equal(engine.matchAnswer(engine.getQuestion('europe-countries'), 'England'), null);
+  assert.equal(engine.matchAnswer(engine.getQuestion('asia-countries'), 'Korea'), null);
+  const islands = engine.getQuestion('islands');
+  assert.ok(islands);
+  assert.equal(engine.matchAnswer(islands, 'Kalimantan'), null);
+  assert.equal(engine.matchAnswer(islands, 'Papua'), null);
 });
 
 test('popular snack question accepts Kroket and approved local aliases', () => {
