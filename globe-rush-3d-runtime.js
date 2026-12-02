@@ -149,7 +149,7 @@
   }
 
   function buildWorld(container, options, texture) {
-    if (!container || !container.getBoundingClientRect().width) return null;
+    if (!container) return null;
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
@@ -215,7 +215,7 @@
   }
 
   function markerPosition(world, playerId, inward = 0.16) {
-    const marker = world && world.container.querySelector('.orb-player-marker[data-player-id="' + String(playerId).replace(/"/g, '') + '"]');
+    const marker = world && [...world.container.querySelectorAll('.orb-player-marker')].find(item => item.dataset.playerId === String(playerId));
     if (!marker) return null;
     const stageRect = world.container.getBoundingClientRect();
     const markerRect = marker.getBoundingClientRect();
@@ -277,6 +277,7 @@
           matchWorld.orb = createMatchOrb(matchWorld);
           matchWorld.flight = null;
           matchWorld.pressure = 0;
+          window.HumanityGlobeRush3D.syncPlayers();
         }
       }
       if (lobbyContainer && !lobbyWorld) {
@@ -358,7 +359,7 @@
     const still = reducedMotion();
 
     [matchWorld, lobbyWorld].forEach((world, index) => {
-      if (!world || world.disposed || document.hidden) return;
+      if (!world || world.disposed || document.hidden || !world.container.getBoundingClientRect().width) return;
       world.resize();
       if (!still) {
         world.earth.globe.rotation.y += index === 0 ? 0.0009 : 0.0016;
@@ -411,7 +412,11 @@
     setPressure,
     explode,
     reset,
-    syncPlayers: function () {}
+    syncPlayers: function () {
+      if (!matchWorld) return;
+      const holder = matchWorld.container.querySelector('.orb-player-marker.is-holder');
+      if (holder) setHolder(holder.dataset.playerId);
+    }
   };
 
   init();
