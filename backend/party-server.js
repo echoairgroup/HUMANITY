@@ -219,18 +219,98 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
     });
   }
 
+  const WIKIDATA_STORED_PARTY_ANSWER_CACHE = new Map();
+
+  async function verifiedStoredPartyWikidataNames(question, row) {
+    if (!String(row.approved_by || '').toLowerCase().includes('wikidata')) return null;
+    const entityId = (String(row.source_url || '').match(/Q\\d+/) || [])[0];
+    if (!entityId) return null;
+
+    const cacheKey = partyQuestionKey(question) + ':' + entityId + ':' +
+      engine.normaliseAnswer(row.answer_text);
+    if (WIKIDATA_STORED_PARTY_ANSWER_CACHE.has(cacheKey)) {
+      return WIKIDATA_STORED_PARTY_ANSWER_CACHE.get(cacheKey);
+    }
+
+    const verification = (async () => {
+      try {
+        const params = new URLSearchParams({
+          action: 'wbgetentities',
+          ids: entityId,
+          props: 'labels|aliases|claims|descriptions',
+          languages: 'en|nl',
+          format: 'json'
+        });
+        const response = await fetch('https://www.wikidata.org/w/api.php?' + params.toString(), {
+          headers: { Accept: 'application/json', 'User-Agent': 'HUMANITY-Geography-Engine/1.0' },
+          signal: AbortSignal.timeout(3500)
+        });
+        if (!response.ok) return null;
+        const payload = await response.json();
+        const entity = payload.entities && payload.entities[entityId];
+        if (!entity || entity.missing) return null;
+
+        const names = new Map();
+        for (const label of Object.values(entity.labels || {})) {
+          const value = String(label && label.value || '').trim();
+          const key = engine.normaliseAnswer(value);
+          if (key) names.set(key, value);
+        }
+        for (const values of Object.values(entity.aliases || {})) {
+          for (const alias of Array.isArray(values) ? values : []) {
+            const value = String(alias && alias.value || '').trim();
+            const key = engine.normaliseAnswer(value);
+            if (key) names.set(key, value);
+          }
+        }
+
+        const canonical = String(row.answer_text || '').trim();
+        if (!names.has(engine.normaliseAnswer(canonical))) return null;
+        const description = String(
+          entity.descriptions && (entity.descriptions.en || entity.descriptions.nl) &&
+          (entity.descriptions.en || entity.descriptions.nl).value || ''
+        );
+        const candidate = {
+          label: canonical,
+          match: { text: canonical },
+          description,
+          claims: entity.claims || {}
+        };
+        if (!engine.wikidataCandidateMatches(question, candidate, canonical)) return null;
+
+        return [...names.values()]
+          .filter(value => engine.normaliseAnswer(value) !== engine.normaliseAnswer(canonical))
+          .slice(0, 100);
+      } catch (error) {
+        console.warn('Stored Globe Rush Wikidata answer could not be revalidated:', error.message);
+        return null;
+      }
+    })();
+
+    WIKIDATA_STORED_PARTY_ANSWER_CACHE.set(cacheKey, verification);
+    const result = await verification;
+    if (!result) WIKIDATA_STORED_PARTY_ANSWER_CACHE.delete(cacheKey);
+    return result;
+  }
+
   async function loadApprovedPartyAnswers(question) {
     const questionId = partyQuestionKey(question);
     if (!questionId) return question;
     try {
       const result = await pool.query(
-        'SELECT answer_text, aliases, rarity, source_url FROM humanity_approved_answers WHERE question_id = $1',
+        'SELECT answer_text, aliases, rarity, source_url, approved_by FROM humanity_approved_answers WHERE question_id = $1',
         [questionId]
       );
       for (const row of result.rows) {
+        let aliases = Array.isArray(row.aliases) ? row.aliases : [];
+        if (String(row.approved_by || '').toLowerCase().includes('wikidata')) {
+          const verifiedNames = await verifiedStoredPartyWikidataNames(question, row);
+          if (!verifiedNames) continue;
+          aliases = verifiedNames;
+        }
         mergePartyAnswer(question, {
           name: row.answer_text,
-          aliases: Array.isArray(row.aliases) ? row.aliases : [],
+          aliases,
           rarity: row.rarity,
           source: row.source_url || 'HUMANITY approved answer'
         });
@@ -253,47 +333,75 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
 
     const verification = (async () => {
       try {
-        const searchParams = new URLSearchParams({
-          action: 'wbsearchentities',
-          search: answerText,
-          language: 'en',
-          format: 'json',
-          limit: '10'
-        });
-        const response = await fetch('https://www.wikidata.org/w/api.php?' + searchParams.toString(), {
-          headers: { Accept: 'application/json', 'User-Agent': 'HUMANITY-Geography-Engine/1.0' },
-          signal: AbortSignal.timeout(3000)
-        });
-        if (!response.ok) return null;
-        const payload = await response.json();
-        const findCandidate = payload => (payload.search || []).find(item => {
-          const matchedText = item.match && item.match.text ? item.match.text : '';
-          const exactAlias = engine.normaliseAnswer(item.label) === answerKey ||
-            engine.normaliseAnswer(matchedText) === answerKey;
-          const description = String(item.description || '').toLowerCase();
-          const hasExpectedType = expected.terms.some(term => description.includes(term));
-          const hasExpectedRegion = !expected.regions || !expected.regions.length ||
-            expected.regions.some(region => description.includes(region));
-          return exactAlias && hasExpectedType && hasExpectedRegion;
-        });
+        const findExactCandidates = payload => (payload && Array.isArray(payload.search) ? payload.search : [])
+          .filter(item => {
+            const matchedText = item.match && item.match.text ? item.match.text : '';
+            return engine.normaliseAnswer(item.label) === answerKey ||
+              engine.normaliseAnswer(matchedText) === answerKey;
+          });
 
-        let candidate = findCandidate(payload);
-        if (!candidate) {
-          const dutchParams = new URLSearchParams({
+        async function searchEntities(language) {
+          const params = new URLSearchParams({
             action: 'wbsearchentities',
             search: answerText,
-            language: 'nl',
+            language,
             format: 'json',
             limit: '10'
           });
-          const dutchResponse = await fetch('https://www.wikidata.org/w/api.php?' + dutchParams.toString(), {
+          const response = await fetch('https://www.wikidata.org/w/api.php?' + params.toString(), {
             headers: { Accept: 'application/json', 'User-Agent': 'HUMANITY-Geography-Engine/1.0' },
             signal: AbortSignal.timeout(3500)
           });
-          if (dutchResponse.ok) candidate = findCandidate(await dutchResponse.json());
+          if (!response.ok) return [];
+          return findExactCandidates(await response.json());
         }
-        if (!candidate) return null;
 
+        const englishCandidates = await searchEntities('en');
+        const dutchCandidates = await searchEntities('nl');
+        const candidates = [...new Map(
+          englishCandidates.concat(dutchCandidates)
+            .filter(item => item && item.id)
+            .map(item => [item.id, item])
+        ).values()].slice(0, 20);
+        if (!candidates.length) return null;
+
+        const languages = 'en|nl|fr|de|es|pt|it|ru|zh|ja|ar|hi|sv|pl|tr|uk|fa|ko|el|cs|da|no|fi|ro|hu|th|id|ms|he|bn|ta|vi|ca|hr|sk|sl|bg|sr|sw|ur|ne|si|et|lv|lt|is|ga|af|az|ka|hy';
+        const aliasParams = new URLSearchParams({
+          action: 'wbgetentities',
+          ids: candidates.map(item => item.id).join('|'),
+          props: 'labels|aliases|claims|descriptions',
+          languages,
+          format: 'json'
+        });
+        const aliasResponse = await fetch('https://www.wikidata.org/w/api.php?' + aliasParams.toString(), {
+          headers: { Accept: 'application/json', 'User-Agent': 'HUMANITY-Geography-Engine/1.0' },
+          signal: AbortSignal.timeout(4500)
+        });
+        const aliasPayload = aliasResponse.ok ? await aliasResponse.json() : {};
+        const entities = aliasPayload.entities || {};
+
+        let selected = null;
+        for (const item of candidates) {
+          const entity = entities[item.id] || {};
+          const description = String(
+            item.description ||
+            (entity.descriptions && (entity.descriptions.en || entity.descriptions.nl) &&
+              (entity.descriptions.en || entity.descriptions.nl).value) || ''
+          );
+          const candidate = {
+            ...item,
+            description,
+            claims: entity.claims || {}
+          };
+          if (engine.wikidataCandidateMatches(question, candidate, answerText)) {
+            selected = { candidate, entity };
+            break;
+          }
+        }
+        if (!selected) return null;
+
+        const candidate = selected.candidate;
+        const entity = selected.entity;
         const aliases = new Map();
         const addAlias = value => {
           const alias = String(value || '').trim().slice(0, 80);
@@ -302,48 +410,30 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
         };
         addAlias(answerText);
         addAlias(candidate.match && candidate.match.text);
-
-        try {
-          const aliasParams = new URLSearchParams({
-            action: 'wbgetentities',
-            ids: candidate.id,
-            props: 'labels|aliases',
-            languages: 'en|nl|fr|de|es|pt|it|ru|zh|ja|ar|hi|sv|pl|tr|uk|fa|ko|el|cs|da|no|fi|ro|hu|th|id|ms|he|bn|ta|vi|ca|hr|sk|sl|bg|sr|sw|ur|ne|si|et|lv|lt|is|ga|af|az|ka|hy',
-            format: 'json'
-          });
-          const aliasResponse = await fetch('https://www.wikidata.org/w/api.php?' + aliasParams.toString(), {
-            headers: { Accept: 'application/json', 'User-Agent': 'HUMANITY-Geography-Engine/1.0' },
-            signal: AbortSignal.timeout(3000)
-          });
-          if (aliasResponse.ok) {
-            const aliasPayload = await aliasResponse.json();
-            const entity = aliasPayload.entities && aliasPayload.entities[candidate.id];
-            for (const label of Object.values(entity && entity.labels || {})) addAlias(label && label.value);
-            for (const languageAliases of Object.values(entity && entity.aliases || {})) {
-              for (const alias of Array.isArray(languageAliases) ? languageAliases : []) addAlias(alias && alias.value);
-            }
-          }
-        } catch (_) {
-          // The exact type-checked name remains valid when alias expansion times out.
+        for (const label of Object.values(entity.labels || {})) addAlias(label && label.value);
+        for (const languageAliases of Object.values(entity.aliases || {})) {
+          for (const alias of Array.isArray(languageAliases) ? languageAliases : []) addAlias(alias && alias.value);
         }
 
         const entry = {
           name: candidate.label,
           aliases: [...aliases.values()].slice(0, 100),
           rarity: 2,
-          source: candidate.concepturi || 'Wikidata type-checked answer'
+          source: candidate.concepturi || ('https://www.wikidata.org/entity/' + candidate.id)
         };
         await pool.query(
           'INSERT INTO humanity_approved_answers (question_id, answer_key, answer_text, aliases, rarity, source_url, approved_by) ' +
           'VALUES ($1,$2,$3,$4::jsonb,2,$5,$6) ON CONFLICT (question_id, answer_key) DO UPDATE SET ' +
           'aliases = EXCLUDED.aliases, source_url = EXCLUDED.source_url, approved_by = EXCLUDED.approved_by',
-          [questionId, engine.normaliseAnswer(entry.name), entry.name, JSON.stringify(entry.aliases), candidate.concepturi || null, 'Wikidata verified entity type']
+          [questionId, engine.normaliseAnswer(entry.name), entry.name, JSON.stringify(entry.aliases),
+            candidate.concepturi || ('https://www.wikidata.org/entity/' + candidate.id),
+            'Wikidata exact type and region verification']
         );
         await pool.query(
           'UPDATE humanity_answer_review_queue SET status=$2, confidence=$3, source_url=$4, reviewer_note=$5, updated_at=NOW() ' +
           'WHERE question_id=$1 AND answer_key=$6 AND status=$7',
-          [questionId, 'auto_approved', 0.96, candidate.concepturi || null,
-            'Exact Wikidata name/alias and expected entity type verified. Available in future Globe Rush rounds.',
+          [questionId, 'auto_approved', 0.99, entry.source,
+            'Exact Wikidata label/alias, entity type and question region verified from entity claims.',
             answerKey, 'pending']
         );
         return entry;
@@ -358,7 +448,6 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
     if (!result) PARTY_WIKIDATA_CACHE.delete(cacheKey);
     return result;
   }
-
 
   function roomState(room, viewerId, spectatorId) {
     const remaining = room.timerEndsAt ? Math.max(0, room.timerEndsAt - Date.now()) : null;
