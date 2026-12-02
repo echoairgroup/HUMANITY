@@ -86,10 +86,38 @@
       cy: '23%',
       r: '82%'
     });
-    light.appendChild(svgElement('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '.28' }));
-    light.appendChild(svgElement('stop', { offset: '55%', 'stop-color': '#ffffff', 'stop-opacity': '.03' }));
-    light.appendChild(svgElement('stop', { offset: '100%', 'stop-color': '#020b19', 'stop-opacity': '.36' }));
+    light.appendChild(svgElement('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '.31' }));
+    light.appendChild(svgElement('stop', { offset: '55%', 'stop-color': '#ffffff', 'stop-opacity': '.035' }));
+    light.appendChild(svgElement('stop', { offset: '100%', 'stop-color': '#020b19', 'stop-opacity': '.42' }));
     defs.appendChild(light);
+
+    const terrainFilter = svgElement('filter', {
+      id: id + '-terrain',
+      x: '-4%',
+      y: '-4%',
+      width: '108%',
+      height: '108%',
+      'color-interpolation-filters': 'sRGB'
+    });
+    terrainFilter.appendChild(svgElement('feTurbulence', {
+      type: 'fractalNoise',
+      baseFrequency: '.035 .06',
+      numOctaves: '2',
+      seed: '17',
+      result: 'terrain-noise'
+    }));
+    terrainFilter.appendChild(svgElement('feColorMatrix', {
+      in: 'terrain-noise',
+      type: 'saturate',
+      values: '0',
+      result: 'terrain-grey'
+    }));
+    terrainFilter.appendChild(svgElement('feBlend', {
+      in: 'SourceGraphic',
+      in2: 'terrain-grey',
+      mode: 'soft-light'
+    }));
+    defs.appendChild(terrainFilter);
     svg.appendChild(defs);
 
     svg.appendChild(svgElement('circle', {
@@ -108,14 +136,19 @@
       }));
     }
 
-    const countries = svgElement('g', { class: 'earth-countries' });
-    collection.features.forEach(feature => {
+    const countries = svgElement('g', {
+      class: 'earth-countries',
+      filter: 'url(#' + id + '-terrain)'
+    });
+    const terrainColours = ['#719a70', '#83a476', '#98a77c', '#668d73', '#a8a27a', '#7da18b'];
+    collection.features.forEach((feature, featureIndex) => {
       const d = path(feature);
       if (!d) return;
       countries.appendChild(svgElement('path', {
         d,
-        fill: '#82b487',
-        stroke: '#d6e8d7',
+        fill: terrainColours[(featureIndex * 17 + 3) % terrainColours.length],
+        stroke: '#c4e0d0',
+        'stroke-opacity': '.72',
         'stroke-width': '.48',
         'stroke-linejoin': 'round',
         'fill-rule': 'evenodd',
