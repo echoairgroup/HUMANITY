@@ -45,6 +45,8 @@
 #orb-stage .rush-stage-kicker { z-index: 11; }
 #orb-stage .category-announcement { z-index: 16; }
 
+#orb-stage .rush-stage-kicker { display: none !important; }
+
 .orb-live-hud {
   position: absolute;
   z-index: 14;
@@ -200,6 +202,14 @@
 #orb-stage .orb-player-marker.is-out .orb-player-face b { display: none; }
 #orb-stage .orb-player-marker.is-hit .orb-player-avatar {
   animation: humanity-planet-hit .45s ease-in-out 2;
+}
+#orb-stage .orb-player-marker.is-happy .orb-player-avatar {
+  animation: humanity-planet-celebrate .55s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes humanity-planet-celebrate {
+  0%,100% { transform: translate3d(0,0,12px) scale(1); }
+  38% { transform: translate3d(0,-13px,28px) scale(1.13) rotate(7deg); }
+  72% { transform: translate3d(0,2px,16px) scale(.97) rotate(-4deg); }
 }
 #orb-stage .orb-player-hearts {
   display: block;
