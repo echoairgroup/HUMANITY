@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'humanity-universe-v32';
+const CACHE_NAME = 'humanity-universe-v33';
 const SHELL = [
   './',
   './index.html',
