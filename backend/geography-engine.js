@@ -96,7 +96,7 @@ function listWorldCountryAnswers() {
 
 const COUNTRY_EQUIVALENT_GROUPS = [
   ['united states', 'united states of america', 'usa', 'u s a', 'us', 'america'],
-  ['united kingdom', 'great britain', 'britain', 'uk', 'u k', 'england', 'scotland', 'wales'],
+  ['united kingdom', 'great britain', 'britain', 'uk', 'u k'],
   ['netherlands', 'the netherlands', 'holland'],
   ['czechia', 'czech republic'],
   ['cote divoire', 'ivory coast'],
@@ -354,7 +354,7 @@ const Q = [
       answer('North Korea', ['DPRK', 'Democratic People’s Republic of Korea'], 1), answer('Oman', [], 1),
       answer('Pakistan', [], 0), answer('Palestine', ['State of Palestine'], 1), answer('Philippines', [], 0),
       answer('Qatar', [], 1), answer('Saudi Arabia', ['KSA'], 0), answer('Singapore', [], 0),
-      answer('South Korea', ['Republic of Korea', 'Korea'], 0), answer('Sri Lanka', ['Ceylon'], 1),
+      answer('South Korea', ['Republic of Korea'], 0), answer('Sri Lanka', ['Ceylon'], 1),
       answer('Syria', ['Syrian Arab Republic'], 0), answer('Tajikistan', [], 2),
       answer('Thailand', ['ประเทศไทย'], 0), answer('Timor-Leste', ['East Timor'], 3),
       answer('Turkey', ['Türkiye', 'Turkiye'], 0), answer('Turkmenistan', [], 2),
@@ -424,7 +424,7 @@ const Q = [
     source: 'Wikidata and curated geographic reference list',
     answers: [
       answer('Greenland', ['Kalaallit Nunaat'], 0), answer('Madagascar', [], 0),
-      answer('Borneo', ['Kalimantan'], 0), answer('New Guinea', ['Papua'], 0),
+      answer('Borneo', [], 0), answer('New Guinea', [], 0),
       answer('Baffin Island', [], 2), answer('Sumatra', ['Sumatera'], 0),
       answer('Honshu', ['本州'], 1), answer('Hokkaido', ['北海道'], 1),
       answer('Java', ['Jawa'], 0), answer('Sri Lanka', ['Ceylon'], 0),
@@ -558,7 +558,7 @@ const Q = [
       answer('Japan', ['日本'], 0), answer('Iceland', ['Ísland'], 0),
       answer('Madagascar', [], 0), answer('Sri Lanka', ['Ceylon'], 0),
       answer('Cuba', [], 0), answer('Jamaica', [], 0), answer('Haiti', [], 0),
-      answer('Dominican Republic', ['DR'], 0), answer('Bahamas', ['The Bahamas'], 1),
+      answer('Dominican Republic', [], 0), answer('Bahamas', ['The Bahamas'], 1),
       answer('Barbados', [], 1), answer('Trinidad and Tobago', ['Trinidad'], 0),
       answer('Fiji', [], 1), answer('Samoa', [], 2), answer('Tonga', [], 2),
       answer('Vanuatu', [], 2), answer('Solomon Islands', [], 1),
@@ -646,7 +646,7 @@ const Q = [
       answer('Statue of Liberty', [], 0), answer('Acropolis of Athens', ['Acropolis'], 0),
       answer('Sydney Opera House', [], 0), answer('Angkor Wat', [], 1),
       answer('Burj Khalifa', [], 0), answer('Mount Rushmore', [], 1),
-      answer('Stonehenge', [], 0), answer('Pyramids of Giza', ['Great Pyramids', 'Pyramids'], 0),
+      answer('Stonehenge', [], 0), answer('Pyramids of Giza', ['Great Pyramids'], 0),
       answer('Hagia Sophia', ['Ayasofya'], 1), answer('Chichen Itza', ['Chichén Itzá'], 1),
       answer('Sagrada Familia', ['Basílica de la Sagrada Família'], 0),
       answer('Moai', ['Easter Island statues'], 3), answer('Golden Gate Bridge', [], 0)
@@ -1287,8 +1287,8 @@ function pointsForUsage(entry, answerCount, totalAnswers) {
 const WIKIDATA_EXACT_PROFILES = {
   'euro-countries': { terms: ['eurozone member', 'member of the euro area', 'uses the euro', 'currency is the euro'] },
   'island-countries': { terms: ['island country', 'island nation'] },
-  'popular-dishes': { terms: ['dish', 'food', 'cuisine', 'traditional food', 'meal', 'pastry'] },
-  'popular-snacks': { terms: ['snack', 'food', 'pastry', 'confectionery', 'dessert', 'street food'] },
+  'popular-dishes': { terms: ['dish', 'traditional food', 'meal', 'pastry'] },
+  'popular-snacks': { terms: ['snack', 'pastry', 'confectionery', 'dessert', 'street food'] },
   'olympic-sports': { terms: ['olympic sport', 'sport at the olympic games', 'sport contested at the olympic games'] },
   'world-heritage-sites': { terms: ['world heritage site', 'unesco world heritage site', 'heritage site'] },
   'national-parks': { terms: ['national park', 'protected area'] },
@@ -1306,7 +1306,7 @@ const WIKIDATA_COUNTRY_REGIONS = {
   'oceania-countries': ['oceania'],
   'southeast-asia-countries': ['southeast asia'],
   'east-asia-countries': ['east asia'],
-  'northern-europe-countries': ['northern europe', 'northern europe'],
+  'northern-europe-countries': ['northern europe'],
   'southern-europe-countries': ['southern europe'],
   'western-europe-countries': ['western europe'],
   'middle-east-countries': ['middle east'],
@@ -1315,39 +1315,197 @@ const WIKIDATA_COUNTRY_REGIONS = {
   'east-africa-countries': ['east africa']
 };
 
+// These constraints apply to every generated Globe Rush variant because each one
+// retains its source topicId. Region matching is checked against Wikidata's
+// description and recognised country names rather than trusting the topic label.
+const WIKIDATA_ANSWER_REGIONS = {
+  'european-capitals': ['europe'],
+  'african-capitals': ['africa'],
+  'asian-capitals': ['asia'],
+  'american-capitals': ['north america', 'south america'],
+  'oceania-capitals': ['oceania'],
+  'european-major-cities': ['europe'],
+  'asian-major-cities': ['asia'],
+  'african-major-cities': ['africa'],
+  'american-major-cities': ['north america', 'south america'],
+  'oceania-major-cities': ['oceania'],
+  'european-rivers': ['europe'],
+  'african-rivers': ['africa'],
+  'asian-rivers': ['asia'],
+  'american-rivers': ['north america', 'south america'],
+  'european-mountains': ['europe'],
+  'african-mountains': ['africa'],
+  'asian-mountains': ['asia'],
+  'american-mountains': ['north america', 'south america'],
+  'mediterranean-islands': ['mediterranean sea'],
+  'caribbean-islands': ['caribbean'],
+  'pacific-islands': ['pacific ocean'],
+  'north-american-lakes': ['north america'],
+  'european-lakes': ['europe'],
+  'african-lakes': ['africa'],
+  'african-deserts': ['africa'],
+  'asian-deserts': ['asia'],
+  'north-american-deserts': ['north america'],
+  'south-american-deserts': ['south america'],
+  'european-seas': ['europe'],
+  'asian-seas': ['asia'],
+  'european-landmarks': ['europe'],
+  'asian-landmarks': ['asia'],
+  'american-landmarks': ['north america', 'south america'],
+  'african-landmarks': ['africa'],
+  'european-dishes': ['europe'],
+  'asian-dishes': ['asia'],
+  'african-dishes': ['africa'],
+  'american-dishes': ['north america', 'south america'],
+  'european-snacks': ['europe'],
+  'asian-snacks': ['asia']
+};
+
+const WIKIDATA_REGION_COUNTRIES = {
+  'central america': ['belize', 'costa rica', 'el salvador', 'guatemala', 'honduras', 'nicaragua', 'panama'],
+  'caribbean': ['antigua and barbuda', 'bahamas', 'barbados', 'cuba', 'dominica', 'dominican republic', 'grenada', 'haiti', 'jamaica', 'saint kitts and nevis', 'saint lucia', 'saint vincent and the grenadines', 'trinidad and tobago'],
+  'southeast asia': ['brunei', 'cambodia', 'indonesia', 'laos', 'malaysia', 'myanmar', 'philippines', 'singapore', 'thailand', 'timor leste', 'vietnam'],
+  'east asia': ['china', 'japan', 'mongolia', 'north korea', 'south korea'],
+  'northern europe': ['denmark', 'estonia', 'finland', 'iceland', 'ireland', 'latvia', 'lithuania', 'norway', 'sweden', 'united kingdom'],
+  'southern europe': ['albania', 'andorra', 'bosnia and herzegovina', 'croatia', 'greece', 'italy', 'kosovo', 'malta', 'montenegro', 'north macedonia', 'portugal', 'san marino', 'serbia', 'slovenia', 'spain', 'vatican city'],
+  'western europe': ['austria', 'belgium', 'france', 'germany', 'liechtenstein', 'luxembourg', 'monaco', 'netherlands', 'switzerland'],
+  'middle east': ['bahrain', 'cyprus', 'iran', 'iraq', 'israel', 'jordan', 'kuwait', 'lebanon', 'oman', 'palestine', 'qatar', 'saudi arabia', 'syria', 'turkey', 'united arab emirates', 'yemen'],
+  'southern africa': ['angola', 'botswana', 'eswatini', 'lesotho', 'malawi', 'mozambique', 'namibia', 'south africa', 'zambia', 'zimbabwe'],
+  'west africa': ['benin', 'burkina faso', 'cabo verde', 'cote divoire', 'gambia', 'ghana', 'guinea', 'guinea bissau', 'liberia', 'mali', 'mauritania', 'niger', 'nigeria', 'senegal', 'sierra leone', 'togo'],
+  'east africa': ['burundi', 'comoros', 'djibouti', 'eritrea', 'ethiopia', 'kenya', 'madagascar', 'mauritius', 'mozambique', 'rwanda', 'seychelles', 'somalia', 'south sudan', 'sudan', 'tanzania', 'uganda']
+};
+
+const LANDLOCKED_COUNTRIES = new Set([
+  'afghanistan', 'andorra', 'armenia', 'austria', 'azerbaijan', 'belarus',
+  'bhutan', 'bolivia', 'botswana', 'burkina faso', 'burundi',
+  'central african republic', 'chad', 'czechia', 'eswatini', 'ethiopia',
+  'hungary', 'kazakhstan', 'kosovo', 'kyrgyzstan', 'laos', 'lesotho',
+  'liechtenstein', 'luxembourg', 'malawi', 'mali', 'moldova', 'mongolia',
+  'nepal', 'niger', 'north macedonia', 'paraguay', 'rwanda', 'san marino',
+  'serbia', 'slovakia', 'south sudan', 'switzerland', 'tajikistan',
+  'turkmenistan', 'uganda', 'uzbekistan', 'vatican city', 'zambia', 'zimbabwe'
+]);
+
 function wikidataExpectedTypes(question) {
   const id = String(question && (question.topicId || question.id) || '')
     .toLowerCase().replace(/^rush-/, '').replace(/-v\\d+$/, '');
   if (!id) return null;
-  if (WIKIDATA_EXACT_PROFILES[id]) return WIKIDATA_EXACT_PROFILES[id];
+
+  const exactProfile = WIKIDATA_EXACT_PROFILES[id];
+  const regions = WIKIDATA_COUNTRY_REGIONS[id] || WIKIDATA_ANSWER_REGIONS[id] || [];
+  if (exactProfile) {
+    return {
+      ...exactProfile,
+      regions: exactProfile.regions || regions,
+      requireSovereignCountry: Boolean(exactProfile.requireSovereignCountry)
+    };
+  }
 
   if (id.endsWith('-countries') || id === 'countries') {
-    const regions = WIKIDATA_COUNTRY_REGIONS[id] || [];
-    return { terms: ['country', 'sovereign state'], regions };
+    return { terms: ['country', 'sovereign state'], regions, requireSovereignCountry: true };
   }
-  if (id.includes('capital')) return { terms: ['capital', 'capital city'] };
+  if (id.includes('capital')) {
+    return { terms: ['capital', 'capital city'], regions, landlockedOnly: id === 'landlocked-capitals' };
+  }
   if (id.includes('major-cit') || id.endsWith('-cities')) {
-    return { terms: ['city', 'urban settlement', 'metropolis'] };
+    return { terms: ['city', 'urban settlement', 'metropolis'], regions };
   }
-  if (id.includes('river')) return { terms: ['river'] };
-  if (id.includes('mountain')) return { terms: ['mountain', 'mountain range', 'peak', 'volcano'] };
-  if (id.includes('volcano')) return { terms: ['volcano'] };
-  if (id.includes('island')) return { terms: ['island'] };
-  if (id.includes('lake')) return { terms: ['lake'] };
-  if (id.includes('sea') || id.includes('ocean')) return { terms: ['sea', 'ocean'] };
-  if (id.includes('desert')) return { terms: ['desert'] };
-  if (id.includes('waterfall')) return { terms: ['waterfall'] };
-  if (id.includes('bridge')) return { terms: ['bridge'] };
+  if (id.includes('river')) return { terms: ['river'], regions };
+  if (id.includes('mountain')) return { terms: ['mountain', 'mountain range', 'peak', 'volcano'], regions };
+  if (id.includes('volcano')) return { terms: ['volcano'], regions };
+  if (id.includes('island')) return { terms: ['island'], regions };
+  if (id.includes('lake')) return { terms: ['lake'], regions };
+  if (id.includes('sea') || id.includes('ocean')) return { terms: ['sea', 'ocean'], regions };
+  if (id.includes('desert')) return { terms: ['desert'], regions };
+  if (id.includes('waterfall')) return { terms: ['waterfall'], regions };
+  if (id.includes('bridge')) return { terms: ['bridge'], regions };
   if (id.includes('landmark') || id.includes('heritage')) {
-    return { terms: ['landmark', 'monument', 'historic building', 'heritage site', 'memorial', 'tower', 'statue'] };
+    return { terms: ['landmark', 'monument', 'historic building', 'heritage site', 'memorial', 'tower', 'statue'], regions };
   }
-  if (id.includes('park')) return { terms: ['national park', 'protected area'] };
-  if (id.includes('language')) return { terms: ['language'] };
+  if (id.includes('park')) return { terms: ['national park', 'protected area'], regions };
+  if (id.includes('language')) return { terms: ['language'], regions };
   if (id.includes('dish') || id.includes('snack') || id.includes('food')) {
-    return { terms: ['food', 'dish', 'cuisine', 'meal', 'pastry', 'snack', 'dessert', 'confectionery'] };
+    return {
+      terms: id.includes('snack')
+        ? ['snack', 'pastry', 'confectionery', 'dessert', 'street food']
+        : ['dish', 'traditional food', 'meal', 'pastry'],
+      regions
+    };
   }
-  if (id.includes('sport')) return { terms: ['sport', 'sports discipline'] };
+  if (id.includes('sport')) return { terms: ['sport', 'sports discipline'], regions };
   return null;
+}
+
+function wikidataClaimEntityIds(claims, property) {
+  const values = Array.isArray(claims && claims[property]) ? claims[property] : [];
+  return values.map(claim => {
+    const value = claim && claim.mainsnak && claim.mainsnak.datavalue && claim.mainsnak.datavalue.value;
+    return value && typeof value.id === 'string' ? value.id : null;
+  }).filter(Boolean);
+}
+
+function containsNormalisedPhrase(text, phrase) {
+  const source = ' ' + normaliseAnswer(text) + ' ';
+  const target = ' ' + normaliseAnswer(phrase) + ' ';
+  return target.trim().length > 0 && source.includes(target);
+}
+
+function descriptionMatchesRegion(description, region) {
+  const text = normaliseAnswer(description);
+  if (!text) return false;
+  if (containsNormalisedPhrase(text, region)) return true;
+
+  const customCountries = WIKIDATA_REGION_COUNTRIES[region] || [];
+  if (customCountries.some(country => containsNormalisedPhrase(text, country))) return true;
+
+  const continentByRegion = {
+    'europe': 'Europe',
+    'africa': 'Africa',
+    'asia': 'Asia',
+    'north america': 'North America',
+    'south america': 'South America',
+    'oceania': 'Oceania'
+  };
+  const continent = continentByRegion[region];
+  if (!continent) return false;
+  return WORLD_COUNTRY_ANSWERS.some(country =>
+    country.continent === continent && containsNormalisedPhrase(text, country.name)
+  );
+}
+
+function wikidataCandidateMatches(question, candidate, rawAnswer) {
+  const expected = wikidataExpectedTypes(question);
+  if (!expected || !candidate || typeof candidate !== 'object') return false;
+
+  const answerKey = normaliseAnswer(rawAnswer);
+  if (!answerKey) return false;
+  const exactCandidates = [candidate.label, candidate.match && candidate.match.text]
+    .map(normaliseAnswer).filter(Boolean);
+  if (!exactCandidates.includes(answerKey)) return false;
+
+  const description = String(candidate.description || '');
+  const normalDescription = normaliseAnswer(description);
+  if (!normalDescription) return false;
+
+  if (expected.requireSovereignCountry) {
+    // P31 = instance of. Q3624078 is Wikidata's sovereign-state class.
+    // Generic "country" descriptions alone are deliberately not sufficient.
+    const instanceTypes = wikidataClaimEntityIds(candidate.claims, 'P31');
+    if (!instanceTypes.includes('Q3624078')) return false;
+  } else if (!expected.terms.some(term => containsNormalisedPhrase(normalDescription, term))) {
+    return false;
+  }
+
+  if (expected.landlockedOnly && ![...LANDLOCKED_COUNTRIES].some(country =>
+    containsNormalisedPhrase(normalDescription, country)
+  )) return false;
+
+  if (expected.regions && expected.regions.length &&
+      !expected.regions.some(region => descriptionMatchesRegion(description, region))) {
+    return false;
+  }
+
+  return true;
 }
 
 function getQuestion(id) {
@@ -1427,5 +1585,6 @@ module.exports = {
   listQuestionBank,
   listPartyQuestionBank,
   wikidataExpectedTypes,
+  wikidataCandidateMatches,
   partyQuestionCount: PARTY_QUESTIONS.length
 };
