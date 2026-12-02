@@ -206,7 +206,7 @@ function maximumDailyScore(payload) {
 async function loadApprovedAnswers(questionIds) {
   if (!questionIds.length) return [];
   const result = await pool.query(
-    'SELECT question_id, answer_text, aliases, rarity, source_url FROM humanity_approved_answers WHERE question_id = ANY($1::text[])',
+    'SELECT question_id, answer_text, aliases, rarity, source_url, approved_by FROM humanity_approved_answers WHERE question_id = ANY($1::text[])',
     [questionIds]
   );
   return result.rows;
@@ -425,13 +425,96 @@ function answerReveal(question) {
     .sort((a, b) => b.points - a.points || a.answer.localeCompare(b.answer));
 }
 
+const WIKIDATA_STORED_ANSWER_CACHE = new Map();
+
+async function verifiedStoredWikidataNames(question, extra) {
+  const approvedBy = String(extra && extra.approved_by || '').toLowerCase();
+  if (!approvedBy.includes('wikidata')) return null;
+
+  const sourceUrl = String(extra.source_url || '');
+  const entityId = (sourceUrl.match(/Q\\d+/) || [])[0];
+  if (!entityId) return null;
+
+  const cacheKey = String(question.topicId || question.id) + ':' +
+    entityId + ':' + engine.normaliseAnswer(extra.answer_text);
+  if (WIKIDATA_STORED_ANSWER_CACHE.has(cacheKey)) {
+    return WIKIDATA_STORED_ANSWER_CACHE.get(cacheKey);
+  }
+
+  const verification = (async () => {
+    try {
+      const params = new URLSearchParams({
+        action: 'wbgetentities',
+        ids: entityId,
+        props: 'labels|aliases|claims|descriptions',
+        languages: 'en|nl',
+        format: 'json'
+      });
+      const response = await fetch('https://www.wikidata.org/w/api.php?' + params.toString(), {
+        headers: { Accept: 'application/json', 'User-Agent': 'HUMANITY-Geography-Engine/1.0' },
+        signal: AbortSignal.timeout(3500)
+      });
+      if (!response.ok) return null;
+      const payload = await response.json();
+      const entity = payload.entities && payload.entities[entityId];
+      if (!entity || entity.missing) return null;
+
+      const verifiedNames = new Map();
+      for (const label of Object.values(entity.labels || {})) {
+        const value = String(label && label.value || '').trim();
+        const key = engine.normaliseAnswer(value);
+        if (key) verifiedNames.set(key, value);
+      }
+      for (const aliases of Object.values(entity.aliases || {})) {
+        for (const alias of Array.isArray(aliases) ? aliases : []) {
+          const value = String(alias && alias.value || '').trim();
+          const key = engine.normaliseAnswer(value);
+          if (key) verifiedNames.set(key, value);
+        }
+      }
+
+      const canonical = String(extra.answer_text || '').trim();
+      if (!verifiedNames.has(engine.normaliseAnswer(canonical))) return null;
+      const description = String(
+        entity.descriptions && (entity.descriptions.en || entity.descriptions.nl) &&
+        (entity.descriptions.en || entity.descriptions.nl).value || ''
+      );
+      const candidate = {
+        label: canonical,
+        match: { text: canonical },
+        description,
+        claims: entity.claims || {}
+      };
+      if (!engine.wikidataCandidateMatches(question, candidate, canonical)) return null;
+
+      const names = [...verifiedNames.values()]
+        .filter(value => engine.normaliseAnswer(value) !== engine.normaliseAnswer(canonical))
+        .slice(0, 100);
+      return names;
+    } catch (error) {
+      console.warn('Stored Wikidata answer could not be revalidated:', error.message);
+      return null;
+    }
+  })();
+
+  WIKIDATA_STORED_ANSWER_CACHE.set(cacheKey, verification);
+  const result = await verification;
+  if (!result) WIKIDATA_STORED_ANSWER_CACHE.delete(cacheKey);
+  return result;
+}
+
 async function addApprovedAnswers(questions) {
   const approved = await loadApprovedAnswers([...new Set(questions.map(item => item.id))]);
   for (const extra of approved) {
     const question = questions.find(item => item.id === extra.question_id);
     if (!question) continue;
+    let incomingAliases = Array.isArray(extra.aliases) ? extra.aliases : [];
+    if (String(extra.approved_by || '').toLowerCase().includes('wikidata')) {
+      const verifiedNames = await verifiedStoredWikidataNames(question, extra);
+      if (!verifiedNames) continue;
+      incomingAliases = verifiedNames;
+    }
     const canonicalKey = engine.normaliseAnswer(extra.answer_text);
-    const incomingAliases = Array.isArray(extra.aliases) ? extra.aliases : [];
     const incomingNames = [extra.answer_text].concat(incomingAliases);
     const incomingKeys = new Set(incomingNames.map(engine.normaliseAnswer).filter(Boolean));
     const matches = question.answers.filter(item =>
@@ -622,23 +705,20 @@ async function maybeVerifyWithWikidata(question, answerText) {
   const answerKey = engine.normaliseAnswer(cleanAnswer);
   if (!answerKey || answerKey.length < 2) return null;
 
-  const cacheKey = question.id + ':' + answerKey;
+  const questionId = String(question.topicId || question.id);
+  const cacheKey = questionId + ':' + answerKey;
   if (WIKIDATA_VERIFICATION_CACHE.has(cacheKey)) {
     return WIKIDATA_VERIFICATION_CACHE.get(cacheKey);
   }
 
   const verification = (async () => {
     try {
-      const findCandidate = payload => (payload.search || []).find(item => {
-        const matchedText = item.match && item.match.text ? item.match.text : '';
-        const exactAlias = engine.normaliseAnswer(item.label) === answerKey ||
-          engine.normaliseAnswer(matchedText) === answerKey;
-        const description = String(item.description || '').toLowerCase();
-        const hasExpectedType = expected.terms.some(term => description.includes(term));
-        const hasExpectedRegion = !expected.regions || !expected.regions.length ||
-          expected.regions.some(region => description.includes(region));
-        return exactAlias && hasExpectedType && hasExpectedRegion;
-      });
+      const findExactCandidates = payload => (payload && Array.isArray(payload.search) ? payload.search : [])
+        .filter(item => {
+          const matchedText = item.match && item.match.text ? item.match.text : '';
+          return engine.normaliseAnswer(item.label) === answerKey ||
+            engine.normaliseAnswer(matchedText) === answerKey;
+        });
 
       async function searchEntities(language) {
         const params = new URLSearchParams({
@@ -649,63 +729,74 @@ async function maybeVerifyWithWikidata(question, answerText) {
           limit: '10'
         });
         const response = await fetch('https://www.wikidata.org/w/api.php?' + params.toString(), {
-          headers: {
-            Accept: 'application/json',
-            'User-Agent': 'HUMANITY-Geography-Engine/1.0'
-          },
+          headers: { Accept: 'application/json', 'User-Agent': 'HUMANITY-Geography-Engine/1.0' },
           signal: AbortSignal.timeout(3500)
         });
-        if (!response.ok) return null;
-        return response.json();
+        if (!response.ok) return [];
+        return findExactCandidates(await response.json());
       }
 
-      // Search both English and Dutch labels. Wikidata aliases are multilingual,
-      // but search language still affects which matching entities are returned.
-      const englishPayload = await searchEntities('en');
-      let candidate = englishPayload ? findCandidate(englishPayload) : null;
-      if (!candidate) {
-        const dutchPayload = await searchEntities('nl');
-        candidate = dutchPayload ? findCandidate(dutchPayload) : null;
-      }
-      if (!candidate) return null;
-      if (!candidate) return null;
+      // Search both languages. Search results are only candidates: none are
+      // approved until their actual Wikidata claims and question region pass.
+      const englishCandidates = await searchEntities('en');
+      const dutchCandidates = await searchEntities('nl');
+      const candidates = [...new Map(
+        englishCandidates.concat(dutchCandidates)
+          .filter(item => item && item.id)
+          .map(item => [item.id, item])
+      ).values()].slice(0, 20);
+      if (!candidates.length) return null;
 
+      const languages = 'en|nl|fr|de|es|pt|it|ru|zh|ja|ar|hi|sv|pl|tr|uk|fa|ko|el|cs|da|no|fi|ro|hu|th|id|ms|he|bn|ta|vi|ca|hr|sk|sl|bg|sr|sw|ur|ne|si|et|lv|lt|is|ga|af|az|ka|hy';
+      const aliasParams = new URLSearchParams({
+        action: 'wbgetentities',
+        ids: candidates.map(item => item.id).join('|'),
+        props: 'labels|aliases|claims|descriptions',
+        languages,
+        format: 'json'
+      });
+      const aliasResponse = await fetch('https://www.wikidata.org/w/api.php?' + aliasParams.toString(), {
+        headers: { Accept: 'application/json', 'User-Agent': 'HUMANITY-Geography-Engine/1.0' },
+        signal: AbortSignal.timeout(4500)
+      });
+      const aliasPayload = aliasResponse.ok ? await aliasResponse.json() : {};
+      const entities = aliasPayload.entities || {};
+
+      let selected = null;
+      for (const item of candidates) {
+        const entity = entities[item.id] || {};
+        const description = String(
+          item.description ||
+          (entity.descriptions && (entity.descriptions.en || entity.descriptions.nl) &&
+            (entity.descriptions.en || entity.descriptions.nl).value) || ''
+        );
+        const candidate = {
+          ...item,
+          description,
+          claims: entity.claims || {}
+        };
+        if (engine.wikidataCandidateMatches(question, candidate, cleanAnswer)) {
+          selected = { candidate, entity };
+          break;
+        }
+      }
+      if (!selected) return null;
+
+      const candidate = selected.candidate;
+      const entity = selected.entity;
       const aliases = new Map();
       const addAlias = value => {
         const alias = String(value || '').trim().slice(0, 80);
-        const normal = engine.normaliseAnswer(alias);
-        if (normal && normal !== engine.normaliseAnswer(candidate.label)) aliases.set(normal, alias);
+        const key = engine.normaliseAnswer(alias);
+        if (key && key !== engine.normaliseAnswer(candidate.label)) aliases.set(key, alias);
       };
       addAlias(cleanAnswer);
       addAlias(candidate.match && candidate.match.text);
-
-      // Search can find a local/alternate name. Expand that entity's official
-      // labels and aliases across languages so later players get the same match.
-      try {
-        const aliasParams = new URLSearchParams({
-          action: 'wbgetentities',
-          ids: candidate.id,
-          props: 'labels|aliases',
-          languages: 'en|nl|fr|de|es|pt|it|ru|zh|ja|ar|hi|sv|pl|tr|uk|fa|ko|el|cs|da|no|fi|ro|hu|th|id|ms|he|bn|ta|vi|ca|hr|sk|sl|bg|sr|sw|ur|ne|si|et|lv|lt|is|ga|af|az|ka|hy',
-          format: 'json'
-        });
-        const aliasResponse = await fetch('https://www.wikidata.org/w/api.php?' + aliasParams.toString(), {
-          headers: { Accept: 'application/json', 'User-Agent': 'HUMANITY-Geography-Engine/1.0' },
-          signal: AbortSignal.timeout(3000)
-        });
-        if (aliasResponse.ok) {
-          const aliasPayload = await aliasResponse.json();
-          const entity = aliasPayload.entities && aliasPayload.entities[candidate.id];
-          for (const label of Object.values(entity && entity.labels || {})) addAlias(label && label.value);
-          for (const languageAliases of Object.values(entity && entity.aliases || {})) {
-            for (const alias of Array.isArray(languageAliases) ? languageAliases : []) addAlias(alias && alias.value);
-          }
-        }
-      } catch (_) {
-        // The exact typed entity match remains usable if alias expansion times out.
+      for (const label of Object.values(entity.labels || {})) addAlias(label && label.value);
+      for (const languageAliases of Object.values(entity.aliases || {})) {
+        for (const alias of Array.isArray(languageAliases) ? languageAliases : []) addAlias(alias && alias.value);
       }
 
-      const key = engine.normaliseAnswer(candidate.label);
       const approvedAliases = [...aliases.values()].slice(0, 100);
       await pool.query(
         'INSERT INTO humanity_approved_answers (question_id, answer_key, answer_text, aliases, rarity, source_url, approved_by) ' +
@@ -716,14 +807,16 @@ async function maybeVerifyWithWikidata(question, answerText) {
         'WHERE value <> EXCLUDED.answer_text LIMIT 100) merged_aliases), ' +
         'source_url = COALESCE(EXCLUDED.source_url, humanity_approved_answers.source_url), ' +
         'approved_by = EXCLUDED.approved_by',
-        [question.id, key, candidate.label, JSON.stringify(approvedAliases), candidate.concepturi || null, 'automatic Wikidata type match']
+        [questionId, engine.normaliseAnswer(candidate.label), candidate.label, JSON.stringify(approvedAliases),
+          candidate.concepturi || ('https://www.wikidata.org/entity/' + candidate.id), 'automatic Wikidata type and region verification']
       );
       await pool.query(
         'UPDATE humanity_answer_review_queue SET status = $2, confidence = $3, source_url = $4, reviewer_note = $5, updated_at = NOW() ' +
         'WHERE question_id = $1 AND answer_key = $6 AND status = $7',
         [
-          question.id, 'auto_approved', 0.96, candidate.concepturi || null,
-          'Exact entity label and expected geography type verified in Wikidata.',
+          questionId, 'auto_approved', 0.99,
+          candidate.concepturi || ('https://www.wikidata.org/entity/' + candidate.id),
+          'Exact Wikidata label/alias, entity type and question region verified from entity claims.',
           answerKey, 'pending'
         ]
       );
@@ -731,7 +824,7 @@ async function maybeVerifyWithWikidata(question, answerText) {
         name: candidate.label,
         aliases: approvedAliases,
         rarity: 2,
-        source: candidate.concepturi || 'Wikidata exact-label/alias and expected entity-type verification'
+        source: candidate.concepturi || ('https://www.wikidata.org/entity/' + candidate.id)
       };
     } catch (error) {
       console.warn('Wikidata verification skipped:', error.message);
@@ -752,7 +845,7 @@ async function resolveApprovedMatch(question, answerText) {
 
   const verified = await maybeVerifyWithWikidata(question, answerText);
   if (verified) {
-    await addApprovedAnswers([question]);
+    question.answers.push(verified);
     match = engine.matchAnswer(question, answerText);
   }
   return match;
