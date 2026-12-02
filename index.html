@@ -51,8 +51,11 @@
   <link rel="stylesheet" href="./humanity-layout-guard.css?v=2">
   <link rel="stylesheet" href="./humanity-atlas-polish.css?v=2">
   <link rel="stylesheet" href="./humanity-layout-fixes.css?v=3">
+  <link rel="stylesheet" href="./globe-rush-experience.css?v=1">
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
   <script src="./globe.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js" defer></script>
+  <script src="./globe-rush-3d-runtime.js?v=1" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body class="globe-rush-active">
@@ -383,6 +386,7 @@
                   <label class="visually-hidden" for="join-code">Room code</label>
                   <input class="code-input" id="join-code" maxlength="6" placeholder="ROOM CODE" autocomplete="off">
                   <button class="button button-outline" type="submit">Join room</button>
+                  <button class="button button-outline watch-room-button" id="watch-room" type="button">Watch live match ↗</button>
                 </form>
               </div>
             </section>
@@ -550,6 +554,12 @@
     <div class="rush-stage-satellite rush-satellite-one" aria-hidden="true"><i></i></div><div class="rush-stage-satellite rush-satellite-two" aria-hidden="true"><i></i></div>
     <div class="rush-stage-island rush-island-left" aria-hidden="true"></div><div class="rush-stage-island rush-island-right" aria-hidden="true"></div>
     <div class="rush-stage-kicker">THE ATLAS ORB IS IN CIRCULATION</div>
+    <div class="orb-live-hud" id="orb-live-hud" role="status" aria-live="polite">
+      <span><i class="orb-live-dot"></i><b id="orb-hud-status">LIVE MATCH</b></span>
+      <span><strong id="orb-hud-alive">—</strong> IN ORBIT</span>
+      <span><strong id="orb-hud-turn">01</strong> TURN</span>
+      <span id="orb-hud-watchers" hidden><strong id="orb-hud-watch-count">0</strong> WATCHING</span>
+    </div>
     <div class="category-announcement" id="category-announcement" hidden aria-live="polite" aria-atomic="true">
       <span id="category-announcement-kicker">ATLAS UPDATE</span>
       <strong>NEW CATEGORY</strong>
@@ -562,8 +572,10 @@
     <div class="orb-player-field" id="orb-player-field" aria-label="Players around the Atlas Orb"></div>
     <div class="orb-explosion" id="orb-explosion" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="orb-holder-label" id="orb-holder-label">Waiting for the first answer</div>
+    <div class="orb-event-feed" id="orb-event-feed" aria-live="polite"></div>
     <div class="rush-stage-footer">ONE PLANET · ONE ORB · ONE WINNER</div>
   </div>
+  <div class="spectator-banner" id="spectator-banner" hidden><strong>LIVE SPECTATOR</strong> · YOU ARE WATCHING THIS MATCH · ANSWERS ARE READ ONLY</div>
   <div class="rush-answer-area" id="rush-answer-area">
     <div class="rush-answer-time-track" id="rush-answer-time-track" role="progressbar" aria-label="Time remaining for your answer" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="rush-answer-time-fill"></span></div>
     <form id="rush-answer-form" class="answer-form"><label class="visually-hidden" for="rush-answer">Your answer</label><input id="rush-answer" maxlength="80" autocomplete="off" placeholder="Prepare your next answer…" required><button class="button button-primary" id="rush-submit" type="submit" disabled>READY FOR YOUR TURN</button></form>
@@ -583,6 +595,7 @@
   </div>
   <div class="eyebrow">MISSION COMPLETE · GLOBE RUSH</div>
   <h2 id="rush-winner">Explorer wins!</h2><p>The Atlas Orb has come to rest. Here's how the crew finished.</p>
+  <div class="rush-awards" id="rush-awards"></div>
   <div class="final-ranking" id="rush-final-ranking"></div>
   <button class="button button-primary" id="room-rematch" type="button">PLAY AGAIN <span aria-hidden="true">↗</span></button>
 </div></section>
