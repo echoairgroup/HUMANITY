@@ -1231,6 +1231,14 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
         return;
       }
       room.phase = 'lobby';
+      for (const spectator of room.spectators ? room.spectators.values() : []) {
+        safeSend(spectator.socket, {
+          type: 'room_closed',
+          message: 'That match has ended. Rejoin the next live match when your crew launches it.'
+        });
+        sockets.delete(spectator.socket);
+      }
+      if (room.spectators) room.spectators.clear();
       room.results = null;
       room.category = null;
       room.lastCategoryId = null;
