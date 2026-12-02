@@ -339,8 +339,8 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
         const diagnostics = window.HumanityGlobeRush3D &&
           typeof window.HumanityGlobeRush3D.getDiagnostics === 'function' &&
           window.HumanityGlobeRush3D.getDiagnostics();
-        return diagnostics && diagnostics.orbEarthTexture &&
-          diagnostics.orbRelief && diagnostics.orbClouds &&
+        return diagnostics && diagnostics.orbMoonTexture &&
+          diagnostics.orbCraterRelief &&
           diagnostics.matchEarthTexture && diagnostics.matchEarthRelief &&
           diagnostics.matchEarthClouds;
       }, null, { timeout: 20000 });
@@ -363,9 +363,9 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
           ? window.HumanityGlobeRush3D.getDiagnostics() : null
       }));
       assert.ok(globeRuntime.three, 'Three.js should load for the real 3D Globe Rush scene.');
-      assert.ok(globeRuntime.textureDiagnostics && globeRuntime.textureDiagnostics.orbEarthTexture &&
-        globeRuntime.textureDiagnostics.orbRelief && globeRuntime.textureDiagnostics.orbClouds,
-        'The moving Orb should use the textured Earth surface, relief and cloud layers.');
+      assert.ok(globeRuntime.textureDiagnostics && globeRuntime.textureDiagnostics.orbMoonTexture &&
+        globeRuntime.textureDiagnostics.orbCraterRelief,
+        'The moving Orb should use the cratered Moon surface and crater relief map.');
       assert.ok(globeRuntime.textureDiagnostics.matchEarthTexture &&
         globeRuntime.textureDiagnostics.matchEarthRelief && globeRuntime.textureDiagnostics.matchEarthClouds,
         'The large Earth backdrop should use the textured Earth surface, relief and cloud layers.');
