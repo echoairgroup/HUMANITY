@@ -113,20 +113,6 @@
         surfaceContext.fillStyle = ocean;
         surfaceContext.fillRect(0, 0, width, height);
 
-        const currentColours = ['rgba(75, 166, 203, .08)', 'rgba(24, 108, 151, .1)', 'rgba(133, 202, 221, .055)'];
-        surfaceContext.save();
-        for (let index = 0; index < 38; index += 1) {
-          const x = random() * width;
-          const y = random() * height;
-          const rx = 55 + random() * 210;
-          const ry = 8 + random() * 42;
-          surfaceContext.beginPath();
-          surfaceContext.ellipse(x, y, rx, ry, (random() - 0.5) * 0.7, 0, Math.PI * 2);
-          surfaceContext.fillStyle = currentColours[index % currentColours.length];
-          surfaceContext.fill();
-        }
-        surfaceContext.restore();
-
         // The real GeoJSON coastlines are the land source. Latitude-aware colours
         // add believable vegetation, dry regions and polar terrain.
         const landPalette = {
@@ -148,7 +134,9 @@
           const palette = latitude > 66 ? landPalette.polar :
             latitude < 18 ? landPalette.tropical :
               latitude < 42 ? landPalette.temperate : landPalette.arid;
-          const fill = palette[Math.floor(random() * palette.length)];
+          const fill = latitude > 66 ? '#b7c1b6' :
+            latitude < 18 ? '#67966a' :
+              latitude < 42 ? '#829d76' : '#b5a47f';
           eachPolygon(geometry, polygon => {
             drawPolygon(surfaceContext, polygon, fill, 'rgba(191, 224, 207, .52)', 1.05);
             drawPolygon(bumpContext, polygon, '#929b8c', null, 0);
@@ -191,14 +179,6 @@
           cloudContext.stroke();
         }
         cloudContext.filter = 'none';
-        for (let index = 0; index < 48; index += 1) {
-          const x = random() * width;
-          const y = 110 + random() * (height - 220);
-          cloudContext.beginPath();
-          cloudContext.ellipse(x, y, 18 + random() * 62, 3 + random() * 13, (random() - 0.5) * 0.5, 0, Math.PI * 2);
-          cloudContext.fillStyle = 'rgba(246, 251, 255, ' + (0.025 + random() * 0.055).toFixed(3) + ')';
-          cloudContext.fill();
-        }
 
         function makeTexture(canvas, colourTexture) {
           const texture = new THREE.CanvasTexture(canvas);
