@@ -16,6 +16,7 @@
   let texturePromise = null;
   let matchWorld = null;
   let lobbyWorld = null;
+  let lobbyPreviewWorld = null;
 
   function makeSeededRandom(seed) {
     let value = seed >>> 0;
@@ -361,6 +362,170 @@
     return stars;
   }
 
+
+  function makePreviewPlanetTexture(kind) {
+    const width = 768;
+    const height = 384;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+
+    const palettes = {
+      mercury: ['#c5c1b6', '#85817b', '#a8a397', '#5b6065'],
+      mars: ['#e58e68', '#a84e3e', '#c86b4e', '#6f3030'],
+      jupiter: ['#d3b18a', '#8d6652', '#eed0a6', '#a47a5f'],
+      saturn: ['#d9c39b', '#a88d69', '#e7d4ae', '#927858']
+    };
+    const colors = palettes[kind] || palettes.mars;
+    const base = context.createLinearGradient(0, 0, width, height);
+    base.addColorStop(0, colors[0]);
+    base.addColorStop(.46, colors[1]);
+    base.addColorStop(1, colors[3]);
+    context.fillStyle = base;
+    context.fillRect(0, 0, width, height);
+
+    if (kind === 'jupiter' || kind === 'saturn') {
+      const bandColors = kind === 'jupiter'
+        ? ['#d9b894','#ad8065','#f0d7b4','#8d6654','#c69b78','#e6c6a1','#9d735d']
+        : ['#ead9b5','#b89c75','#d8c29b','#9e886e','#e6d1a9','#c5ad84'];
+      const bandHeight = height / bandColors.length;
+      bandColors.forEach((color, index) => {
+        const y = index * bandHeight;
+        const wave = 7 + index * 1.7;
+        context.fillStyle = color;
+        context.beginPath();
+        context.moveTo(0, y);
+        for (let x = 0; x <= width; x += 32) context.lineTo(x, y + Math.sin(x / 82 + index * .8) * wave);
+        for (let x = width; x >= 0; x -= 32) context.lineTo(x, y + bandHeight + Math.sin(x / 95 + index) * wave);
+        context.closePath();
+        context.fill();
+      });
+      if (kind === 'jupiter') {
+        const spot = context.createRadialGradient(width * .69, height * .59, 3, width * .69, height * .59, 33);
+        spot.addColorStop(0, 'rgba(126,57,38,.78)');
+        spot.addColorStop(.72, 'rgba(170,88,57,.56)');
+        spot.addColorStop(1, 'rgba(170,88,57,0)');
+        context.fillStyle = spot;
+        context.beginPath();
+        context.ellipse(width * .69, height * .59, 55, 22, -.08, 0, Math.PI * 2);
+        context.fill();
+      }
+    } else {
+      let seed = kind === 'mercury' ? 7719 : 3941;
+      const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      for (let index = 0; index < 58; index += 1) {
+        const x = random() * width;
+        const y = 12 + random() * (height - 24);
+        const radius = 4 + random() * (kind === 'mercury' ? 23 : 15);
+        const crater = context.createRadialGradient(x - radius * .25, y - radius * .3, 1, x, y, radius);
+        crater.addColorStop(0, 'rgba(42,34,32,.26)');
+        crater.addColorStop(.65, 'rgba(60,43,37,.2)');
+        crater.addColorStop(.84, 'rgba(238,188,147,.18)');
+        crater.addColorStop(1, 'rgba(44,34,33,0)');
+        context.fillStyle = crater;
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        context.fill();
+      }
+      if (kind === 'mars') {
+        for (let index = 0; index < 32; index += 1) {
+          const x = random() * width;
+          const y = random() * height;
+          const radius = 10 + random() * 40;
+          const stain = context.createRadialGradient(x, y, 0, x, y, radius);
+          stain.addColorStop(0, 'rgba(90,35,29,.18)');
+          stain.addColorStop(1, 'rgba(90,35,29,0)');
+          context.fillStyle = stain;
+          context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        }
+      }
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  function addPreviewOrbit(world, radius, color, tilt) {
+    const orbit = new THREE.Mesh(
+      new THREE.TorusGeometry(radius, .006, 5, 192),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .31, depthWrite: false })
+    );
+    orbit.rotation.x = Math.PI * .5 + tilt;
+    orbit.rotation.y = tilt * .6;
+    world.scene.add(orbit);
+    return orbit;
+  }
+
+  function createLobbyPreview(world) {
+    if (!world) return;
+    const orbitGroup = new THREE.Group();
+    orbitGroup.rotation.x = .18;
+    orbitGroup.rotation.z = -.12;
+    world.scene.add(orbitGroup);
+    const specs = [
+      { kind: 'mercury', radius: .15, distance: 1.88, angle: .48, speed: .0018 },
+      { kind: 'mars', radius: .19, distance: 2.14, angle: 2.58, speed: -.00135 },
+      { kind: 'jupiter', radius: .25, distance: 2.5, angle: 4.18, speed: .00092 },
+      { kind: 'saturn', radius: .235, distance: 2.3, angle: 5.55, speed: -.0011 }
+    ];
+    const planets = [];
+    specs.forEach((spec) => {
+      const pivot = new THREE.Group();
+      pivot.rotation.z = spec.angle;
+      const texture = makePreviewPlanetTexture(spec.kind);
+      const globe = new THREE.Mesh(
+        new THREE.SphereGeometry(spec.radius, 52, 40),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, map: texture, roughness: .91, metalness: .015 })
+      );
+      globe.position.set(spec.distance, 0, 0);
+      globe.rotation.z = spec.kind === 'saturn' ? .24 : 0;
+      pivot.add(globe);
+
+      if (spec.kind === 'saturn') {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(spec.radius * 1.18, spec.radius * 1.78, 96),
+          new THREE.MeshStandardMaterial({
+            color: 0xd7c49f, roughness: 1, metalness: 0, transparent: true,
+            opacity: .82, side: THREE.DoubleSide
+          })
+        );
+        ring.rotation.x = Math.PI * .5;
+        ring.rotation.y = .16;
+        globe.add(ring);
+      }
+
+      orbitGroup.add(pivot);
+      planets.push({ pivot, globe, speed: spec.speed });
+    });
+
+    const satelliteOrbit = new THREE.Group();
+    satelliteOrbit.rotation.x = .72;
+    satelliteOrbit.rotation.y = -.24;
+    const satellite = new THREE.Group();
+    satellite.add(new THREE.Mesh(
+      new THREE.BoxGeometry(.115, .085, .16),
+      new THREE.MeshStandardMaterial({ color: 0xb9cbd7, metalness: .72, roughness: .34 })
+    ));
+    const panelMaterial = new THREE.MeshStandardMaterial({ color: 0x397aa3, metalness: .46, roughness: .4 });
+    [-1, 1].forEach((side) => {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(.28, .012, .15), panelMaterial);
+      panel.position.x = side * .22;
+      satellite.add(panel);
+    });
+    satellite.position.set(1.2, .5, .5);
+    satelliteOrbit.add(satellite);
+    world.scene.add(satelliteOrbit);
+
+    const stationRing = addPreviewOrbit(world, 2.75, 0x79dff2, .16);
+    const distantRing = addPreviewOrbit(world, 3.05, 0xe6b77d, .62);
+    world.preview = { orbitGroup, planets, satelliteOrbit, satellite, stationRing, distantRing };
+  }
+
   function buildEarth(scene, textures, radius) {
     const group = new THREE.Group();
     const geometry = new THREE.SphereGeometry(radius, 96, 72);
@@ -556,11 +721,12 @@
   function init() {
     const matchContainer = document.getElementById('orb-stage');
     const lobbyContainer = document.querySelector('#party-room .planet-earth-wrap');
-    if (!matchContainer && !lobbyContainer) return;
+    const previewContainer = document.querySelector('#view-party .centre-earth');
+    if (!matchContainer && !lobbyContainer && !previewContainer) return;
 
     Promise.all([makeWorldTexture(), makeMoonTextures()]).then(([earthTexture, moonTextures]) => {
-      if (!earthTexture || !moonTextures) return;
-      if (matchContainer && !matchWorld) {
+      if (!earthTexture) return;
+      if (matchContainer && !matchWorld && moonTextures) {
         matchWorld = buildWorld(matchContainer, { fov: 40, distance: 9.1, radius: 1.12, stars: 420 }, earthTexture);
         if (matchWorld) {
           matchWorld.orb = createMatchOrb(matchWorld, moonTextures);
@@ -572,7 +738,11 @@
       if (lobbyContainer && !lobbyWorld) {
         lobbyWorld = buildWorld(lobbyContainer, { fov: 39, distance: 5.2, radius: 1.55, stars: 0 }, earthTexture);
       }
-    }).catch(error => console.warn('HUMANITY Moon Orb could not initialise:', error.message));
+      if (previewContainer && !lobbyPreviewWorld) {
+        lobbyPreviewWorld = buildWorld(previewContainer, { fov: 40, distance: 6.35, radius: 1.22, stars: 520 }, earthTexture);
+        if (lobbyPreviewWorld) createLobbyPreview(lobbyPreviewWorld);
+      }
+    }).catch(error => console.warn('HUMANITY 3D world could not initialise:', error.message));
   }
 
   function pass(fromId, toId) {
@@ -656,7 +826,7 @@
     const now = performance.now();
     const still = reducedMotion();
 
-    [matchWorld, lobbyWorld].forEach((world, index) => {
+    [matchWorld, lobbyWorld, lobbyPreviewWorld].forEach((world, index) => {
       if (!world || world.disposed || document.hidden || !world.container.getBoundingClientRect().width) return;
       world.resize();
       if (!still) {
@@ -666,6 +836,16 @@
         if (world.earth.ringA) world.earth.ringA.rotation.z += 0.00035;
         if (world.earth.ringB) world.earth.ringB.rotation.z -= 0.00022;
         if (world.stars) world.stars.rotation.y += 0.00004;
+        if (world === lobbyPreviewWorld && world.preview) {
+          world.preview.orbitGroup.rotation.y += 0.00075;
+          world.preview.satelliteOrbit.rotation.z += 0.0016;
+          world.preview.planets.forEach((planet) => {
+            planet.pivot.rotation.z += planet.speed;
+            planet.globe.rotation.y += 0.003;
+          });
+          world.preview.stationRing.rotation.z += 0.00018;
+          world.preview.distantRing.rotation.z -= 0.00012;
+        }
       }
 
       if (world === matchWorld && world.orb) {
@@ -730,6 +910,9 @@
         matchEarthTexture: Boolean(earthMaterial && earthMaterial.map),
         matchEarthRelief: Boolean(earthMaterial && earthMaterial.bumpMap),
         matchEarthClouds: Boolean(matchWorld && matchWorld.earth && matchWorld.earth.clouds && matchWorld.earth.clouds.material.map),
+        lobbyPreviewEarthTexture: Boolean(lobbyPreviewWorld && lobbyPreviewWorld.earth && lobbyPreviewWorld.earth.globe.material.map),
+        lobbyPreviewPlanetCount: lobbyPreviewWorld && lobbyPreviewWorld.preview ? lobbyPreviewWorld.preview.planets.length : 0,
+        lobbyPreviewSatellite: Boolean(lobbyPreviewWorld && lobbyPreviewWorld.preview && lobbyPreviewWorld.preview.satellite),
         orbMoonTexture: Boolean(orb && orb.kind === 'moon' && orb.core.material.map),
         orbCraterRelief: Boolean(orb && orb.kind === 'moon' && orb.core.material.bumpMap),
         orbClouds: false
@@ -742,10 +925,12 @@
   window.addEventListener('resize', () => {
     if (matchWorld) matchWorld.resize();
     if (lobbyWorld) lobbyWorld.resize();
+    if (lobbyPreviewWorld) lobbyPreviewWorld.resize();
   }, { passive: true });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     if (matchWorld) matchWorld.resize();
     if (lobbyWorld) lobbyWorld.resize();
+    if (lobbyPreviewWorld) lobbyPreviewWorld.resize();
   });
 })();
