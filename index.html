@@ -53,11 +53,13 @@
   <link rel="stylesheet" href="./humanity-layout-fixes.css?v=3">
   <link rel="stylesheet" href="./globe-rush-experience.css?v=1">
   <link rel="stylesheet" href="./humanity-3d-depth.css?v=3">
+  <link rel="stylesheet" href="./globe-rush-lobby.css?v=1">
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
   <script src="./globe.js?v=2" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js" defer></script>
   <script src="./globe-rush-3d-runtime.js?v=4" defer></script>
   <script src="./app.js" defer></script>
+  <script src="./globe-rush-lobby.js?v=1" defer></script>
 </head>
 <body class="globe-rush-active">
   <div class="site-shell">
@@ -329,7 +331,7 @@
         <div class="party-lobby" id="party-lobby">
           <div class="party-lobby-main">
             <section class="game-panel party-play-panel">
-              <div class="panel-topline"><div class="panel-kicker"><span class="tiny-orb"></span> GLOBE RUSH</div><div class="attempt-label">LIVE ROOMS</div></div>
+              <div class="panel-topline"><div class="panel-kicker"><span class="tiny-orb"></span> GLOBE RUSH</div><div class="attempt-label">PLAY NOW</div></div>
               <div class="display-name-row">
                 <label for="party-display-name">PLAYING AS</label>
                 <input id="party-display-name" maxlength="18" minlength="2" autocomplete="nickname" placeholder="Choose a display name">
@@ -346,8 +348,14 @@
                 <article class="mode-card quick-card">
                   <div class="mode-icon quick-icon">↗</div><span class="micro-label">NO RATING CHANGE</span>
                   <h2>Quick Play</h2><p>Jump into a public match. No rating at stake — just play.</p>
-                  <label class="field-label" for="quick-group">GROUP SIZE</label>
-                  <select id="quick-group" class="select-input">
+                  <label class="field-label">GROUP SIZE</label>
+                  <div class="group-size-picker" data-group-size-control="quick-group" role="group" aria-label="Quick Play group size">
+                    <button type="button" data-group-value="duel" aria-pressed="false">1V1</button>
+                    <button type="button" data-group-value="three" aria-pressed="false">3</button>
+                    <button type="button" data-group-value="small" aria-pressed="true" class="is-selected">4–6</button>
+                    <button type="button" data-group-value="large" aria-pressed="false">8–10</button>
+                  </div>
+                  <select id="quick-group" class="select-input group-size-source" aria-label="Quick Play group size" tabindex="-1" aria-hidden="true" hidden>
                     <option value="duel">1v1 · 2 players</option>
                     <option value="three">3 players</option>
                     <option value="small" selected>4–6 players</option>
@@ -364,8 +372,14 @@
                 <article class="mode-card ranked-card">
                   <div class="mode-icon ranked-icon">⌁</div><span class="micro-label">COMPETITIVE MODE</span>
                   <h2>Ranked</h2><p>Match with players near your rating. Results count toward your season.</p>
-                  <label class="field-label" for="ranked-group">GROUP SIZE</label>
-                  <select id="ranked-group" class="select-input">
+                  <label class="field-label">GROUP SIZE</label>
+                  <div class="group-size-picker" data-group-size-control="ranked-group" role="group" aria-label="Ranked group size">
+                    <button type="button" data-group-value="duel" aria-pressed="false">1V1</button>
+                    <button type="button" data-group-value="three" aria-pressed="false">3</button>
+                    <button type="button" data-group-value="small" aria-pressed="true" class="is-selected">4–6</button>
+                    <button type="button" data-group-value="large" aria-pressed="false">8–10</button>
+                  </div>
+                  <select id="ranked-group" class="select-input group-size-source" aria-label="Ranked group size" tabindex="-1" aria-hidden="true" hidden>
                     <option value="duel">1v1 · 2 players</option>
                     <option value="three">3 players</option>
                     <option value="small" selected>4–6 players</option>
@@ -376,12 +390,18 @@
                 </article>
               </div>
               <div class="party-tools-grid">
-                <form class="room-tool private-room-tool" id="create-room-form">
-                  <div class="room-tool-icon">＋</div><div class="private-tool-copy"><strong>Host a room</strong><p>Set the room type now. Change every game rule once you are inside.</p></div>
-                  <label class="host-visibility"><span>ROOM TYPE</span><select id="host-visibility" aria-label="Room visibility"><option value="private">Private · code only</option><option value="public">Public · listed</option></select></label>
-                  <label class="host-visibility"><span>MATCH MODE</span><select id="host-variant" aria-label="Match mode"><option value="classic">Classic</option><option value="team-rush">Team Rush</option><option value="survival">Survival</option></select></label>
-                  <button class="button button-outline" type="submit">Host a room</button>
-                </form>
+                <details class="lobby-host-accordion">
+                  <summary>
+                    <span class="host-summary-icon" aria-hidden="true">＋</span>
+                    <span class="host-summary-copy"><strong>HOST A ROOM</strong><small>Create a room for friends and choose who can join</small></span>
+                    <span class="host-summary-arrow" aria-hidden="true">⌄</span>
+                  </summary>
+                  <form class="room-tool private-room-tool" id="create-room-form">
+                    <label class="host-visibility"><span>ROOM VISIBILITY</span><select id="host-visibility" aria-label="Room visibility"><option value="private">Private · code only</option><option value="public">Public · listed</option></select></label>
+                    <label class="host-visibility"><span>MATCH MODE</span><select id="host-variant" aria-label="Match mode"><option value="classic">Classic</option><option value="team-rush">Team Rush</option><option value="survival">Survival</option></select></label>
+                    <button class="button button-outline" type="submit">CREATE ROOM ↗</button>
+                  </form>
+                </details>
                 <form class="room-tool join-tool" id="join-room-form">
                   <div class="room-tool-icon">⌗</div><div><strong>Join with a code</strong><p>Enter a friend's six-character room code.</p></div>
                   <label class="visually-hidden" for="join-code">Room code</label>
@@ -396,7 +416,7 @@
             </section>
 
             <section class="side-card public-rooms-card">
-              <div class="side-card-head"><div><span class="micro-label">FIND YOUR CREW</span><h3>Open rooms</h3></div><button class="mini-link" id="refresh-rooms" type="button">Refresh ↻</button></div>
+              <div class="side-card-head"><div><span class="micro-label">FIND YOUR CREW</span><h3>Public rooms</h3></div><button class="mini-link" id="refresh-rooms" type="button">Refresh ↻</button></div>
               <div class="open-rooms-list" id="open-rooms-list"><div class="empty-room-note">Looking for open rooms…</div></div>
             </section>
           </div>
