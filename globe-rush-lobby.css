@@ -39,7 +39,7 @@ body.globe-rush-active #view-party .party-play-panel{
 #view-party .display-name-row input{
   width:100%;min-width:0;min-height:34px!important;padding:0 10px!important;
   border:1px solid rgba(102,162,197,.2)!important;border-radius:7px!important;color:#f1f8ff!important;
-  background:rgba(13,35,59,.8)!important;font-size:12px;
+  background:rgba(13,35,59,.8)!important;font:inherit;font-size:12px;line-height:1.2;
 }
 #view-party .display-name-row input::placeholder{color:#6f8aa4}
 #view-party .planet-avatar-picker{
