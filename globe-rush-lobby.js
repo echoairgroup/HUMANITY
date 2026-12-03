@@ -1,36 +1,61 @@
 /* HUMANITY · Globe Rush lobby controls
-   Existing selects remain the matchmaking source of truth for app.js. */
+   The shared visible size selector drives both existing matchmaking inputs. */
 (() => {
-  const initGroupSizePickers = () => {
-    document.querySelectorAll('[data-group-size-control]').forEach((picker) => {
-      const source = document.getElementById(picker.getAttribute('data-group-size-control'));
-      if (!source) return;
+  const GROUPS = {
+    duel: '1V1 · 2 PLAYERS',
+    three: '3 PLAYERS',
+    small: '4–6 PLAYERS',
+    large: '8–10 PLAYERS'
+  };
 
-      const buttons = Array.from(picker.querySelectorAll('[data-group-value]'));
-      const sync = () => buttons.forEach((button) => {
-        const selected = button.getAttribute('data-group-value') === source.value;
+  const initGroupSizePicker = () => {
+    const picker = document.querySelector('[data-group-size-control="queue"]');
+    if (!picker) return;
+    const selects = ['quick-group', 'ranked-group']
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+    const buttons = Array.from(picker.querySelectorAll('[data-group-value]'));
+    const readout = document.getElementById('queue-player-label');
+    if (selects.length !== 2 || buttons.length !== 4) return;
+
+    let syncing = false;
+    const sync = (preferredValue) => {
+      if (syncing) return;
+      syncing = true;
+      const value = GROUPS[preferredValue] ? preferredValue :
+        (GROUPS[selects[0].value] ? selects[0].value : 'small');
+
+      selects.forEach((select) => {
+        if (select.value !== value) {
+          select.value = value;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+      buttons.forEach((button) => {
+        const selected = button.getAttribute('data-group-value') === value;
         button.classList.toggle('is-selected', selected);
         button.setAttribute('aria-pressed', selected ? 'true' : 'false');
       });
+      if (readout) readout.textContent = GROUPS[value];
+      syncing = false;
+    };
 
-      picker.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-group-value]');
-        if (!button || !picker.contains(button) || button.disabled) return;
-        const value = button.getAttribute('data-group-value');
-        if (!Array.from(source.options).some((option) => option.value === value)) return;
-        source.value = value;
-        source.dispatchEvent(new Event('change', { bubbles: true }));
-        sync();
-      });
-
-      source.addEventListener('change', sync);
-      sync();
+    picker.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-group-value]');
+      if (!button || !picker.contains(button) || button.disabled) return;
+      sync(button.getAttribute('data-group-value'));
     });
+
+    selects.forEach((select) => {
+      select.addEventListener('change', () => sync(select.value));
+      select.addEventListener('input', () => sync(select.value));
+    });
+    sync();
   };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initGroupSizePickers, { once: true });
+    document.addEventListener('DOMContentLoaded', initGroupSizePicker, { once: true });
   } else {
-    initGroupSizePickers();
+    initGroupSizePicker();
   }
 })();
