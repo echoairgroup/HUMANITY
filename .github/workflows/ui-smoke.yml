@@ -52,7 +52,9 @@ jobs:
             const deadline = Date.now() + 180000;
             const expectedAssets = [
               'humanity-3d-depth.css?v=3',
-              'globe-rush-3d-runtime.js?v=4'
+              'globe-rush-lobby.css?v=2',
+              'globe-rush-lobby.js?v=1',
+              'globe-rush-3d-runtime.js?v=5'
             ];
             const siteUrl = 'https://echoairgroup.github.io/HUMANITY/';
             while (Date.now() < deadline) {
@@ -64,18 +66,25 @@ jobs:
                 if (response.ok) {
                   const html = await response.text();
                   if (expectedAssets.every(asset => html.includes(asset))) {
-                    const [cssResponse, runtimeResponse, globeResponse, textureResponse] = await Promise.all([
+                    const [cssResponse, lobbyCssResponse, lobbyScriptResponse, runtimeResponse, globeResponse, textureResponse] = await Promise.all([
                       fetch(siteUrl + 'humanity-3d-depth.css?v=3&deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'globe-rush-3d-runtime.js?v=4&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'globe-rush-lobby.css?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'globe-rush-lobby.js?v=1&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'globe-rush-3d-runtime.js?v=5&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'globe.js?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'planet-surface-noise.svg?deployment=' + expectedSha, { cache: 'no-store' })
                     ]);
-                    if (cssResponse.ok && runtimeResponse.ok && globeResponse.ok && textureResponse.ok) {
-                      const [cssText, runtimeText, globeText, textureText] = await Promise.all([
-                        cssResponse.text(), runtimeResponse.text(), globeResponse.text(), textureResponse.text()
+                    if (cssResponse.ok && lobbyCssResponse.ok && lobbyScriptResponse.ok &&
+                        runtimeResponse.ok && globeResponse.ok && textureResponse.ok) {
+                      const [cssText, lobbyCssText, lobbyScriptText, runtimeText, globeText, textureText] = await Promise.all([
+                        cssResponse.text(), lobbyCssResponse.text(), lobbyScriptResponse.text(),
+                        runtimeResponse.text(), globeResponse.text(), textureResponse.text()
                       ]);
                       if (cssText.includes('planet-surface-noise.svg') &&
-                          runtimeText.includes('makeMoonTextures') &&
+                          lobbyCssText.includes('.party-centre-scene') &&
+                          lobbyScriptText.includes('data-group-size-control') &&
+                          runtimeText.includes('createLobbyPreview') &&
+                          runtimeText.includes('lobbyPreviewPlanetCount') &&
                           globeText.includes('terrainFill') &&
                           !globeText.includes('feTurbulence') &&
                           textureText.includes('feTurbulence')) {
