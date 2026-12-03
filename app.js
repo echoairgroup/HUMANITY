@@ -2405,23 +2405,37 @@
   function loadOpenRooms() {
     api('/party/rooms').then(result => {
       const list = $('#open-rooms-list');
-      if (!result.rooms.length) {
-        list.innerHTML = '<div class="empty-room-note">No public rooms right now. Start Quick Play or host a private room.</div>';
+      const count = $('#public-rooms-count');
+      const rooms = Array.isArray(result.rooms) ? result.rooms : [];
+      if (count) count.textContent = 'SHOWING ' + rooms.length;
+      if (!rooms.length) {
+        list.innerHTML = '<div class="empty-room-note">No public rooms right now. Start Quick Play or host a room.</div>';
         return;
       }
-      list.innerHTML = result.rooms.map(room => {
+      list.innerHTML = rooms.map(room => {
         const playing = room.phase === 'playing';
-        return '<div class="public-room-row"><div><strong>' + esc(room.code) + '</strong><small>' +
-          esc(room.group) + ' · ' + room.players + '/' + room.capacity + ' explorers · ' +
+        const players = Math.max(0, Number(room.players) || 0);
+        const capacity = Math.max(1, Number(room.capacity) || 1);
+        const full = players >= capacity;
+        const state = playing ? 'PLAYING' : 'IN THE LOBBY';
+        const stateClass = playing ? 'is-playing' : (full ? 'is-full' : '');
+        const action = playing
+          ? '<button type="button" data-watch-room="' + esc(room.code) + '">WATCH ↗</button>'
+          : (full
+            ? '<button type="button" disabled aria-label="Room is full">FULL</button>'
+            : '<button type="button" data-join-room="' + esc(room.code) + '">JOIN ↗</button>');
+        return '<div class="public-room-row"><div>' +
+          '<div class="public-room-code-line"><strong>' + esc(room.code) + '</strong>' +
+          '<span class="room-status-pill ' + stateClass + '">' + state + '</span></div>' +
+          '<small>' + players + '/' + capacity + ' EXPLORERS · ' +
           esc(room.variant || 'classic').toUpperCase() + ' · ' + (room.ratingEnabled ? 'RATED' : 'CASUAL') +
-          ' · ' + esc(room.settings?.difficulty || 'normal') +
-          (playing ? ' · ' + Number(room.spectators || 0) + ' watching' : '') + '</small></div>' +
-          (playing
-            ? '<button type="button" data-watch-room="' + esc(room.code) + '">Watch live ↗</button>'
-            : '<button type="button" data-join-room="' + esc(room.code) + '">Join ↗</button>') +
-          '</div>';
+          (playing ? ' · ' + Number(room.spectators || 0) + ' WATCHING' : '') + '</small></div>' + action + '</div>';
       }).join('');
-    }).catch(() => { $('#open-rooms-list').innerHTML = '<div class="empty-room-note">Open rooms are temporarily unavailable.</div>'; });
+    }).catch(() => {
+      const count = $('#public-rooms-count');
+      if (count) count.textContent = 'LIVE LIST UNAVAILABLE';
+      $('#open-rooms-list').innerHTML = '<div class="empty-room-note">Public rooms are temporarily unavailable. Try refresh.</div>';
+    });
   }
   async function loadOnlinePlayers() {
     const count = $('#globe-online-count');
