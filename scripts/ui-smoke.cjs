@@ -662,7 +662,24 @@ async function main() {
     await page.locator('#quick-variant').selectOption('survival');
     await page.locator('#quick-variant').selectOption('classic');
     await page.locator('#quick-group').selectOption('large');
-    console.log('PASS: Globe Rush lobby and Team Rush/Survival/large-queue selectors are interactive.');
+    assert.equal(
+      await page.locator('[data-group-size-control="quick-group"] [data-group-value="large"]').getAttribute('aria-pressed'),
+      'true',
+      'Changing the original Quick Play select should update the visible group-size chips.'
+    );
+    await page.locator('[data-group-size-control="quick-group"] [data-group-value="duel"]').click();
+    assert.equal(await page.locator('#quick-group').inputValue(), 'duel',
+      'Clicking a Quick Play group-size chip should update the original matchmaking select.');
+    await page.locator('#ranked-group').selectOption('three');
+    assert.equal(
+      await page.locator('[data-group-size-control="ranked-group"] [data-group-value="three"]').getAttribute('aria-pressed'),
+      'true',
+      'Changing the Ranked select should update the visible group-size chips.'
+    );
+    await page.locator('[data-group-size-control="ranked-group"] [data-group-value="small"]').click();
+    assert.equal(await page.locator('#ranked-group').inputValue(), 'small',
+      'Clicking a Ranked group-size chip should update the original matchmaking select.');
+    console.log('PASS: Globe Rush lobby, mode selectors and two-way group-size controls are interactive.');
 
     const widths = [320, 375, 430, 768, 1024, 1440];
     for (const width of widths) {
