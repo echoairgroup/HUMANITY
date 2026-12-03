@@ -358,12 +358,19 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
           .some(entry => /world-countries\.geojson(?:\?|$)/.test(entry.name)),
         lobbyCanvas: Boolean(document.querySelector('#party-room .planet-earth-wrap canvas.humanity-3d-canvas')),
         matchCanvas: Boolean(document.querySelector('#orb-stage canvas.humanity-3d-canvas')),
+        previewCanvas: Boolean(document.querySelector('#view-party .centre-earth canvas.humanity-3d-canvas')),
         textureDiagnostics: window.HumanityGlobeRush3D &&
           typeof window.HumanityGlobeRush3D.getDiagnostics === 'function'
           ? window.HumanityGlobeRush3D.getDiagnostics() : null,
         svgEarthNoiseFilters: document.querySelectorAll('[data-earth-globe] svg filter feTurbulence').length
       }));
       assert.ok(globeRuntime.three, 'Three.js should load for the real 3D Globe Rush scene.');
+      assert.ok(globeRuntime.previewCanvas,
+        'The pre-room Globe Rush lobby should render its own Three.js Earth preview.');
+      assert.ok(globeRuntime.textureDiagnostics && globeRuntime.textureDiagnostics.lobbyPreviewEarthTexture &&
+        globeRuntime.textureDiagnostics.lobbyPreviewPlanetCount === 4 &&
+        globeRuntime.textureDiagnostics.lobbyPreviewSatellite,
+        'The lobby preview should include a textured Earth, four orbiting planets and a 3D satellite.');
       assert.ok(globeRuntime.textureDiagnostics && globeRuntime.textureDiagnostics.orbKind === 'moon' &&
         globeRuntime.textureDiagnostics.orbMoonTexture && globeRuntime.textureDiagnostics.orbCraterRelief,
         'The moving Orb should use the cratered Moon surface and crater relief map.');
@@ -663,23 +670,30 @@ async function main() {
     await page.locator('#quick-variant').selectOption('classic');
     await page.locator('#quick-group').selectOption('large');
     assert.equal(
-      await page.locator('[data-group-size-control="quick-group"] [data-group-value="large"]').getAttribute('aria-pressed'),
+      await page.locator('#lobby-group-size [data-group-value="large"]').getAttribute('aria-pressed'),
       'true',
-      'Changing the original Quick Play select should update the visible group-size chips.'
+      'Changing Quick Play should update the shared visible group-size selector.'
     );
-    await page.locator('[data-group-size-control="quick-group"] [data-group-value="duel"]').click();
-    assert.equal(await page.locator('#quick-group').inputValue(), 'duel',
-      'Clicking a Quick Play group-size chip should update the original matchmaking select.');
+    assert.equal(await page.locator('#ranked-group').inputValue(), 'large',
+      'Changing the shared player size should update the Rated matchmaking value too.');
+    await page.locator('#lobby-group-size [data-group-value="duel"]').click();
+    assert.equal(await page.locator('#quick-group').inputValue(), 'duel');
+    assert.equal(await page.locator('#ranked-group').inputValue(), 'duel',
+      'Clicking the shared size selector should update both matchmaking queues.');
     await page.locator('#ranked-group').selectOption('three');
     assert.equal(
-      await page.locator('[data-group-size-control="ranked-group"] [data-group-value="three"]').getAttribute('aria-pressed'),
+      await page.locator('#lobby-group-size [data-group-value="three"]').getAttribute('aria-pressed'),
       'true',
-      'Changing the Ranked select should update the visible group-size chips.'
+      'Changing Rated should update the shared visible group-size selector.'
     );
-    await page.locator('[data-group-size-control="ranked-group"] [data-group-value="small"]').click();
-    assert.equal(await page.locator('#ranked-group').inputValue(), 'small',
-      'Clicking a Ranked group-size chip should update the original matchmaking select.');
-    console.log('PASS: Globe Rush lobby, mode selectors and two-way group-size controls are interactive.');
+    assert.equal(await page.locator('#queue-player-label').textContent(), '3 PLAYERS');
+    await page.locator('#lobby-group-size [data-group-value="small"]').click();
+    assert.equal(await page.locator('#quick-group').inputValue(), 'small');
+    assert.equal(await page.locator('#ranked-group').inputValue(), 'small');
+    assert.equal(await page.locator('#queue-player-label').textContent(), '4–6 PLAYERS');
+    assert.ok(await page.locator('#view-party .party-centre-scene').isVisible(),
+      'The 3D orbital showcase should be visible in the pre-room lobby.');
+    console.log('PASS: Shared player size, Quick Play, Rated, Host, Join by Code and public rooms are interactive.');
 
     const widths = [320, 375, 430, 768, 1024, 1440];
     for (const width of widths) {
