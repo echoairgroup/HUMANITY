@@ -249,6 +249,7 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
   try {
     await hostPage.setViewportSize({ width: 1440, height: 950 });
     await hostPage.locator('#party-display-name').fill('LayoutHost');
+    await hostPage.locator('#view-party .lobby-host-accordion > summary').click();
     await hostPage.locator('#host-visibility').selectOption('private');
     await hostPage.locator('#create-room-form button[type="submit"]').click();
     await hostPage.locator('#party-room:not([hidden])').waitFor({ state: 'visible', timeout: 25000 });
