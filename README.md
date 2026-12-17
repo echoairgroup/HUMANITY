@@ -34,8 +34,8 @@ All globe illustrations use actual country polygon geometry from Natural Earth r
 ### Atlas Daily
 
 - A new edition is keyed to the UTC date and is shared worldwide.
-- Question selection rotates through multiple families, including flags, countries, capitals, currency, nature, landmarks, general geography and world culture. Some questions include visual clues.
-- Seven questions are assembled deterministically for that date: six geography questions and one wider culture/world question.
+- The live catalogue contains more than 200 distinct question topics across continents, subregions, cities, capitals, landforms, landmarks, food, languages and culture. Six geography prompts and one culture prompt are selected per edition; the six geography topics are shuffled so the daily category mix is not fixed.
+- A topic cannot reappear in the following 21 UTC editions. Selection remains deterministic per UTC date, so every player gets the same set for that day.
 - Each question has a server-enforced 25-second answer window.
 - Players can try as many answers as they like while the timer is active. Only an answer already in the approved answer set is accepted.
 - One official attempt is allowed per account or persistent guest ID per UTC day. An interrupted run resumes at its saved question with its remaining timer, used hint and recorded answers intact; a completed run stays locked until the next UTC day. Past editions remain practice-only in the World Archive.
@@ -144,11 +144,11 @@ No external cron secret or GitHub Actions schedule is required. The API creates 
 
 ## Geography and answer engine
 
-The first release ships with a curated, reviewed seed bank that covers countries, capitals, cities, rivers, mountains, islands, lakes, seas, deserts, landmarks, languages and selected global food/culture topics. Each question includes approved names and aliases. Matching is Unicode-aware, so non-Latin scripts can be matched when those aliases are present.
+The seed catalogue contains more than 200 distinct topics, including regional country and capital sets, major cities, rivers, mountain ranges, islands, lakes, deserts, seas, waterfalls, bridges, volcanoes, landmarks, food, snacks and languages. The static answer set is a starting point, not a claim that every possible answer has been manually enumerated.
 
-Unknown answers are never accepted automatically during a ranked attempt. They are added to the review queue. The matcher accepts curated names and aliases, common international country-name variants, and only unambiguous small spelling errors. Exact Wikidata entity-label/type matches for supported geography topics can be auto-approved; uncertain and cultural answers remain in the private Admin page queue. After an administrator approves an entry, it is loaded for active Atlas Daily and Practice questions as well as future daily editions.
+Answer matching is Unicode-aware and accepts curated aliases, common international country-name variants and conservative spelling corrections. When a submitted name is not already in the approved bank, the server can check Wikidata for an exact entity label or alias, then validate the entity type and (where applicable) its geographic region before auto-approving it. Landlocked-country questions additionally require the candidate to be on the landlocked-country list. Unverified or ambiguous suggestions are sent to the Admin review queue rather than silently receiving ranked points. Approved answers are persisted in the existing Neon answer table and become available to future sessions.
 
-The daily engine automatically assembles a new shared combination from this approved question bank. No finite answer bank can honestly guarantee every possible language, historical name, local spelling or regional food term. The safe way to keep expanding it is to combine curated aliases, conservative typo matching and the administrator review queue, rather than silently awarding ranked points for an unverified guess.
+The daily engine assembles a new shared combination from the expanded catalogue and keeps a 21-edition no-repeat window. Wikidata-backed verification adds valid, previously unlisted entities over time, but no finite dataset can honestly guarantee every historical name, local spelling, disputed boundary or regional food term. The review queue remains available for suggestions that cannot be confidently verified.
 
 ## Important release notes
 
