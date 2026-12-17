@@ -122,7 +122,10 @@ h1 em,.page-intro h1 em { color:var(--hu-lime) !important; }
 /* Atlas Daily — clear focal point and readable controls */
 .daily-grid { grid-template-columns:minmax(0,1.55fr) minmax(270px,.82fr); gap:18px; }
 .atlas-space-stage { isolation:isolate; }
-.atlas-space-backdrop { display:none !important; }
+.atlas-space-backdrop {
+  display:block !important;
+  opacity:.34;
+}
 .game-panel,.side-card,.daily-panel,.party-play-panel,.public-rooms-card,.rankings-panel,.party-room {
   color:var(--hu-text);
   border:1px solid var(--hu-line) !important;
