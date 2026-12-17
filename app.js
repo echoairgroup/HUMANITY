@@ -2911,6 +2911,13 @@
     } else if (location.hash === '#party' || inviteRoomCode) setView('party');
     else if (location.hash === '#rankings') setView('rankings');
     else setView('daily');
+    if (location.hash === '#practice') {
+      openModal('practice-modal');
+      loadPracticePacks();
+    } else if (location.hash === '#archive') {
+      loadArchive();
+      openModal('archive-modal');
+    }
     if (inviteRoomCode && /^[A-HJ-NP-Z2-9]{6}$/i.test(inviteRoomCode)) {
       $('#join-code').value = inviteRoomCode.toUpperCase();
       if (watchInvite) watchRoom(inviteRoomCode);
