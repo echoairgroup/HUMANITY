@@ -158,7 +158,7 @@
       panel.hidden = !active;
       panel.classList.toggle('active', active);
     });
-    $('[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === view));
+    $$('[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === view));
     syncPrimaryNavigation();
     document.body.classList.add('globe-rush-active');
     requestAnimationFrame(updateNavigationIndicator);
@@ -400,10 +400,10 @@
     const archiveModalOpen = Boolean($('#archive-modal') && $('#archive-modal').open);
     const practiceOpen = practiceModalOpen || Boolean(state.unlimited);
     const archiveOpen = archiveModalOpen || Boolean(state.practice);
-    $('[data-view]').forEach(button => {
+    $$('[data-view]').forEach(button => {
       button.classList.toggle('active', !practiceOpen && !archiveOpen && button.dataset.view === state.currentView);
     });
-    $('[data-open-practice]').forEach(button => button.classList.toggle('active', practiceOpen));
+    $$('[data-open-practice]').forEach(button => button.classList.toggle('active', practiceOpen));
     const archiveButton = $('#atlas-archive-open');
     if (archiveButton) archiveButton.classList.toggle('active', archiveOpen);
   }
@@ -2578,7 +2578,7 @@
       const control = target && target.closest ? target.closest('.nav-item, .practice-pack-card, .archive-date, .public-room-row, .planet-seat') : null;
       if (control && !control.contains(event.relatedTarget)) playSound('hover');
     }, true);
-    $$('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
+    $$$('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
     window.addEventListener('resize', () => requestAnimationFrame(updateNavigationIndicator), { passive: true });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && state.dailyDeadlineAt) refreshDailyTimer();
@@ -2588,7 +2588,7 @@
       const dialog = $('#' + id);
       if (dialog) dialog.addEventListener('close', syncPrimaryNavigation);
     });
-    $('[data-open-practice]').forEach(button=>button.addEventListener('click',()=>{
+    $$('[data-open-practice]').forEach(button=>button.addEventListener('click',()=>{
       openModal('practice-modal');loadPracticePacks();
     }));
     $('#practice-pack-list').addEventListener('click',event=>{
