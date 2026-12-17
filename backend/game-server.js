@@ -279,7 +279,7 @@ async function syncSeedAnswerBankToDatabase() {
 
 async function buildChallenge(date) {
   const repeatWindowStart = new Date(
-    Date.parse(date + 'T00:00:00Z') - 7 * 86400000
+    Date.parse(date + 'T00:00:00Z') - 21 * 86400000
   ).toISOString().slice(0, 10);
   const recentEditions = await pool.query(
     'SELECT payload FROM humanity_daily_challenges ' +
