@@ -606,6 +606,12 @@ async function checkAdminResponsiveLayout(browser, pageErrors) {
       'The unified admin stylesheet must load on the private admin page.');
     assert.ok(await page.locator('link[href*="humanity-finish.css"]').evaluate(link => Boolean(link.sheet)),
       'The shared HUMANITY visual finish stylesheet must load in the admin dashboard.');
+    assert.ok(await page.locator('link[href*="humanity-experience.css"]').evaluate(link => Boolean(link.sheet)),
+      'The final HUMANITY experience stylesheet must load in the admin dashboard.');
+    assert.equal(await page.locator('.skip-link[href="#main-content"]').count(), 1,
+      'The admin page must provide a keyboard-accessible skip link.');
+    assert.equal(await page.locator('#main-content[tabindex="-1"]').count(), 1,
+      'The admin dashboard main region must be a programmatic skip-link target.');
 
     for (const width of [320, 375, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 950 });
@@ -657,6 +663,12 @@ async function checkPublicGuidePages(browser, pageErrors) {
         null, { timeout: 20000 });
       assert.ok(await page.locator('link[href*="humanity-finish.css"]').evaluate(link => Boolean(link.sheet)),
         path + ' should load the HUMANITY visual finish stylesheet.');
+      assert.ok(await page.locator('link[href*="humanity-experience.css"]').evaluate(link => Boolean(link.sheet)),
+        path + ' should load the final HUMANITY experience stylesheet.');
+      assert.equal(await page.locator('.skip-link[href="#main-content"]').count(), 1,
+        path + ' should provide a keyboard-accessible skip link.');
+      assert.equal(await page.locator('#main-content[tabindex="-1"]').count(), 1,
+        path + ' should expose a focusable main content target.');
       assert.equal(await page.locator('.growth-orbit [data-earth-globe][data-globe-ready="true"] svg').count(), 1,
         path + ' should render its guide-page Earth from the real country-boundary data.');
       const labels = (await page.locator('.growth-nav .nav-item').allTextContents())
@@ -728,6 +740,19 @@ async function main() {
       null, { timeout: 20000 });
     assert.ok(await page.locator('link[href*="humanity-finish.css"]').evaluate(link => Boolean(link.sheet)),
       'The HUMANITY visual finish stylesheet must load on the main game page.');
+    await page.waitForFunction(() => Boolean(document.querySelector('link[href*="humanity-experience.css"]')?.sheet),
+      null, { timeout: 10000 });
+    assert.ok(await page.locator('link[href*="humanity-experience.css"]').evaluate(link => Boolean(link.sheet)),
+      'The final HUMANITY experience stylesheet must load on the main game page.');
+    assert.equal(await page.locator('.skip-link[href="#main-content"]').count(), 1,
+      'The homepage must expose a skip link before normal navigation.');
+    await page.locator('.skip-link').focus();
+    const skipLinkBox = await page.locator('.skip-link').boundingBox();
+    assert.ok(skipLinkBox && skipLinkBox.y >= 0 && skipLinkBox.y < 30,
+      'The skip link must become visible when keyboard-focused.');
+    await page.locator('.skip-link').blur();
+    assert.equal(await page.locator('#main-content[tabindex="-1"]').count(), 1,
+      'The homepage must expose a focusable main content target.');
     const atlasScene = await page.evaluate(() => {
       const backdrop = document.querySelector('#view-daily .atlas-space-backdrop');
       return {
