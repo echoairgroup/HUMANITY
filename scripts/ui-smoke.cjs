@@ -587,6 +587,8 @@ async function checkAdminResponsiveLayout(browser, pageErrors) {
     });
     assert.ok(response && response.ok(), 'Admin page should load successfully.');
     await page.locator('#admin-dashboard:not([hidden])').waitFor({ state: 'visible', timeout: 15000 });
+    assert.ok(await page.locator('link[href*="humanity-admin-unified.css"]').evaluate(link => Boolean(link.sheet)),
+      'The unified admin stylesheet must load on the private admin page.');
 
     for (const width of [320, 375, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 950 });
@@ -613,6 +615,55 @@ async function checkAdminResponsiveLayout(browser, pageErrors) {
     console.log('PASS: Admin dashboard, all tabs and six responsive viewport widths.');
   } finally {
     await context.close();
+  }
+}
+
+async function checkPublicGuidePages(browser, pageErrors) {
+  const routes = [
+    ['atlas-daily.html','Atlas Daily'],
+    ['globe-rush.html','Globe Rush'],
+    ['about.html',null]
+  ];
+  for (const [path,activeLabel] of routes) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+    page.on('pageerror', error => pageErrors.push(path + ': ' + error.message));
+    try {
+      const response = await page.goto(new URL(path, SITE_URL).toString(), {
+        waitUntil: 'domcontentloaded', timeout: 60000
+      });
+      assert.ok(response && response.ok(), path + ' should load successfully.');
+      await page.locator('.growth-header').waitFor({ state: 'visible', timeout: 15000 });
+      assert.ok(await page.locator('link[href*="humanity-unified-ui.css"]').evaluate(link => Boolean(link.sheet)),
+        path + ' should load the shared HUMANITY stylesheet.');
+      const labels = (await page.locator('.growth-nav .nav-item').allTextContents())
+        .map(value => value.trim()).filter(Boolean);
+      for (const label of ['Atlas Daily','Globe Rush','Practice Lab','World Archive','Rankings']) {
+        assert.ok(labels.includes(label), path + ' navigation should include ' + label + '.');
+      }
+      assert.equal(await page.locator('.growth-nav a[href="./index.html#practice"]').count(), 1,
+        path + ' should link directly to Practice Lab.');
+      assert.equal(await page.locator('.growth-nav a[href="./index.html#archive"]').count(), 1,
+        path + ' should link directly to World Archive.');
+      if (activeLabel) {
+        assert.equal(await page.locator('.growth-nav .nav-item.active').textContent().then(value => value.trim()), activeLabel,
+          path + ' should mark its current game guide as active.');
+      }
+      for (const width of [320,375,430,768,1024,1440]) {
+        await page.setViewportSize({ width, height: 950 });
+        await sleep(100);
+        const metrics = await page.evaluate(() => ({
+          documentWidth: document.documentElement.scrollWidth,
+          headerWidth: document.querySelector('.growth-header')?.getBoundingClientRect().width
+        }));
+        assert.ok(metrics.documentWidth <= width + 1,
+          path + ' should not create horizontal page overflow at ' + width + 'px.');
+        assert.ok(metrics.headerWidth && metrics.headerWidth <= width + 1,
+          path + ' header should stay inside the viewport at ' + width + 'px.');
+      }
+      console.log('PASS: ' + path + ' shared navigation, stylesheet and six responsive widths.');
+    } finally {
+      await page.close();
+    }
   }
 }
 
@@ -646,11 +697,30 @@ async function main() {
     await dismissCookieNotice(page);
     await page.locator('#daily-start').waitFor({ state: 'attached', timeout: 30000 });
     await sleep(1500);
+    assert.ok(await page.locator('link[href*="humanity-unified-ui.css"]').evaluate(link => Boolean(link.sheet)),
+      'The unified HUMANITY stylesheet must load on the main game page.');
+    const mainNavLabels = (await page.locator('.main-nav .nav-item').allTextContents())
+      .map(value => value.trim()).filter(Boolean);
+    for (const label of ['Atlas Daily','Globe Rush','Practice Lab','World Archive','Rankings']) {
+      assert.ok(mainNavLabels.includes(label), 'The shared primary navigation must include ' + label + '.');
+    }
+
+    // World Archive is a first-class navigation destination and reports its active state.
+    await page.locator('#atlas-archive-open').click();
+    await page.locator('#archive-modal[open]').waitFor({ state: 'visible', timeout: 10000 });
+    assert.equal(await page.locator('.main-nav #atlas-archive-open').evaluate(button => button.classList.contains('active')), true,
+      'World Archive should be marked active while its dialog is open.');
+    await page.locator('#archive-modal .modal-close').click();
+    await page.waitForFunction(() => !document.querySelector('#archive-modal')?.open);
+    assert.equal(await page.locator('.main-nav [data-view="daily"]').evaluate(button => button.classList.contains('active')), true,
+      'Closing World Archive should restore the active Atlas Daily navigation state.');
 
     // Practice Lab must open from the normal Daily view, even before the Daily is completed.
     await page.locator('button[data-open-practice]:visible').first().click();
     await page.locator('#practice-modal[open]').waitFor({ state: 'visible', timeout: 10000 });
     await page.locator('#practice-modal [data-practice-pack]').first().waitFor({ state: 'visible', timeout: 20000 });
+    assert.equal(await page.locator('.main-nav [data-open-practice]').first().evaluate(button => button.classList.contains('active')), true,
+      'Practice Lab should be marked active while its dialog is open.');
     const packs = await page.locator('#practice-modal [data-practice-pack]').count();
     assert.ok(packs >= 1, 'Practice Lab should load at least one playable pack');
     console.log('PASS: Practice Lab opens and loads ' + packs + ' playable question packs.');
@@ -716,6 +786,7 @@ async function main() {
     }
 
     await checkAtlasResumeAndCompletedLock(browser, pageErrors);
+    await checkPublicGuidePages(browser, pageErrors);
     await checkAdminResponsiveLayout(browser, pageErrors);
 
     assert.deepEqual(pageErrors, [], 'The page should not throw uncaught JavaScript errors.');
