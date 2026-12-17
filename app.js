@@ -158,7 +158,8 @@
       panel.hidden = !active;
       panel.classList.toggle('active', active);
     });
-    $$('[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === view));
+    $('[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === view));
+    syncPrimaryNavigation();
     document.body.classList.add('globe-rush-active');
     requestAnimationFrame(updateNavigationIndicator);
     if (view === 'party') {
@@ -394,14 +395,31 @@
       default: voice(520, 0, 0.09, 0.02, 'sine');
     }
   }
+  function syncPrimaryNavigation() {
+    const practiceOpen = Boolean($('#practice-modal') && $('#practice-modal').open);
+    const archiveOpen = Boolean($('#archive-modal') && $('#archive-modal').open);
+    $('[data-view]').forEach(button => {
+      button.classList.toggle('active', !practiceOpen && !archiveOpen && button.dataset.view === state.currentView);
+    });
+    $('[data-open-practice]').forEach(button => button.classList.toggle('active', practiceOpen));
+    const archiveButton = $('#atlas-archive-open');
+    if (archiveButton) archiveButton.classList.toggle('active', archiveOpen);
+  }
   function openModal(id) {
     const el = $('#' + id);
     if (el && !el.open) {
       el.showModal();
+      syncPrimaryNavigation();
       playSound('modal-open');
     }
   }
-  function closeModal(id) { const el = $('#' + id); if (el && el.open) el.close(); }
+  function closeModal(id) {
+    const el = $('#' + id);
+    if (el && el.open) {
+      el.close();
+      syncPrimaryNavigation();
+    }
+  }
   function fmtDate(value) {
     const date = new Date(value + 'T00:00:00Z');
     return Number.isFinite(date.getTime())
