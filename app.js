@@ -159,6 +159,7 @@
       panel.classList.toggle('active', active);
     });
     $$('[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === view));
+    syncPrimaryNavigation();
     document.body.classList.add('globe-rush-active');
     requestAnimationFrame(updateNavigationIndicator);
     if (view === 'party') {
@@ -394,14 +395,33 @@
       default: voice(520, 0, 0.09, 0.02, 'sine');
     }
   }
+  function syncPrimaryNavigation() {
+    const practiceModalOpen = Boolean($('#practice-modal') && $('#practice-modal').open);
+    const archiveModalOpen = Boolean($('#archive-modal') && $('#archive-modal').open);
+    const practiceOpen = practiceModalOpen || Boolean(state.unlimited);
+    const archiveOpen = archiveModalOpen || Boolean(state.practice);
+    $$('[data-view]').forEach(button => {
+      button.classList.toggle('active', !practiceOpen && !archiveOpen && button.dataset.view === state.currentView);
+    });
+    $$('[data-open-practice]').forEach(button => button.classList.toggle('active', practiceOpen));
+    const archiveButton = $('#atlas-archive-open');
+    if (archiveButton) archiveButton.classList.toggle('active', archiveOpen);
+  }
   function openModal(id) {
     const el = $('#' + id);
     if (el && !el.open) {
       el.showModal();
+      syncPrimaryNavigation();
       playSound('modal-open');
     }
   }
-  function closeModal(id) { const el = $('#' + id); if (el && el.open) el.close(); }
+  function closeModal(id) {
+    const el = $('#' + id);
+    if (el && el.open) {
+      el.close();
+      syncPrimaryNavigation();
+    }
+  }
   function fmtDate(value) {
     const date = new Date(value + 'T00:00:00Z');
     return Number.isFinite(date.getTime())
@@ -583,6 +603,7 @@
     state.dailyHistory = [];
     state.pendingNextIndex = null;
     state.advancing = false;
+    syncPrimaryNavigation();
     resetAscent();
     setAscentVisible(false);
     $('#attempt-label').textContent = 'ONE OFFICIAL RUN';
@@ -2563,6 +2584,10 @@
       if (!document.hidden && state.dailyDeadlineAt) refreshDailyTimer();
     });
     $('#daily-start').addEventListener('click', startDaily);
+    ['practice-modal','archive-modal'].forEach(id => {
+      const dialog = $('#' + id);
+      if (dialog) dialog.addEventListener('close', syncPrimaryNavigation);
+    });
     $$('[data-open-practice]').forEach(button=>button.addEventListener('click',()=>{
       openModal('practice-modal');loadPracticePacks();
     }));
@@ -2911,6 +2936,13 @@
     } else if (location.hash === '#party' || inviteRoomCode) setView('party');
     else if (location.hash === '#rankings') setView('rankings');
     else setView('daily');
+    if (location.hash === '#practice') {
+      openModal('practice-modal');
+      loadPracticePacks();
+    } else if (location.hash === '#archive') {
+      loadArchive();
+      openModal('archive-modal');
+    }
     if (inviteRoomCode && /^[A-HJ-NP-Z2-9]{6}$/i.test(inviteRoomCode)) {
       $('#join-code').value = inviteRoomCode.toUpperCase();
       if (watchInvite) watchRoom(inviteRoomCode);

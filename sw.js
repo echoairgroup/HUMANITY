@@ -1,10 +1,11 @@
 'use strict';
 
-const CACHE_NAME = 'humanity-universe-v42';
+const CACHE_NAME = 'humanity-universe-v44';
 const SHELL = [
   './',
   './index.html',
   './styles.css',
+  './humanity-unified-ui.css?v=1',
   './upgrades.css',
   './globe-rush-space.css?v=2',
   './globe-rush-3d.css?v=1',
@@ -26,6 +27,7 @@ const SHELL = [
   './manifest.webmanifest',
   './admin.html',
   './admin.css?v=3',
+  './humanity-admin-unified.css?v=1',
   './admin.js?v=3'
 ];
 
