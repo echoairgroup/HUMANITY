@@ -54,6 +54,7 @@
   <link rel="stylesheet" href="./globe-rush-experience.css?v=1">
   <link rel="stylesheet" href="./humanity-3d-depth.css?v=3">
   <link rel="stylesheet" href="./globe-rush-lobby.css?v=2">
+  <link rel="stylesheet" href="./humanity-unified-ui.css?v=1">
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
   <script src="./globe.js?v=2" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js" defer></script>
@@ -79,6 +80,8 @@
         <span class="nav-active-indicator" id="nav-active-indicator" aria-hidden="true"></span>
         <button class="nav-item active" type="button" data-view="daily">Atlas Daily</button>
         <button class="nav-item" type="button" data-view="party">Globe Rush</button>
+        <button class="nav-item" type="button" data-open-practice>Practice Lab</button>
+        <button class="nav-item" type="button" id="atlas-archive-open">World Archive</button>
         <button class="nav-item" type="button" data-view="rankings">Rankings</button>
       </nav>
 
@@ -135,7 +138,6 @@
                   <strong id="edition-date">Loading…</strong>
                 </div>
                 <div class="attempt-label" id="attempt-label">ONE OFFICIAL RUN</div>
-                <button class="atlas-archive-open" id="atlas-archive-open" type="button">WORLD ARCHIVE ↗</button>
               </div>
             </div>
 
@@ -148,7 +150,7 @@
                 </div>
               </div>
               <div class="idle-copy">
-                <span class="micro-label">YOUR DAILY CHALLENGE IS READY</span>
+                <span class="micro-label">YOUR DAILY CHALLENGE IS READY · 200+ WORLD TOPICS</span>
                 <h2 id="daily-panel-title">Ready to explore?</h2>
                 <p>Seven open questions. Twenty-five seconds each. You get one official attempt, so make every answer count.</p>
                 <p class="quiet-note" id="daily-resume-note" hidden></p>
@@ -159,7 +161,7 @@
                 </div>
                 <button class="button button-primary button-wide" id="daily-start" type="button">Start today's Atlas <span aria-hidden="true">↗</span></button>
                 <button class="button button-outline button-wide practice-open-button" type="button" data-open-practice>OPEN PRACTICE LAB ↗</button>
-                <p class="quiet-note">You can try as many answers as you like while the timer is running.</p>
+                <p class="quiet-note">Type your answer, keep guessing while the clock runs and discover how far your knowledge takes you.</p>
               </div>
             </div>
 
