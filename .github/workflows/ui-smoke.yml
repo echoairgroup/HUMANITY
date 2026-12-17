@@ -7,7 +7,8 @@ on:
       - 'index.html'
       - 'styles.css'
       - 'humanity-unified-ui.css'
-      - 'humanity-finish.css'\n      - 'humanity-experience.css'
+      - 'humanity-finish.css'
+      - 'humanity-experience.css'
       - 'humanity-admin-unified.css'
       - 'atlas-daily.html'
       - 'globe-rush.html'
@@ -63,7 +64,8 @@ jobs:
               'globe-rush-lobby.js?v=1',
               'globe-rush-3d-runtime.js?v=5',
               'humanity-unified-ui.css?v=2',
-              'humanity-finish.css?v=1',\n              'humanity-experience.css?v=1'
+              'humanity-finish.css?v=1',
+              'humanity-experience.css?v=1'
             ];
             const siteUrl = 'https://echoairgroup.github.io/HUMANITY/';
             while (Date.now() < deadline) {
@@ -83,7 +85,8 @@ jobs:
                       fetch(siteUrl + 'globe.js?v=3&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'planet-surface-noise.svg?deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'humanity-unified-ui.css?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'humanity-finish.css?v=1&deployment=' + expectedSha, { cache: 'no-store' }),\n                      fetch(siteUrl + 'humanity-experience.css?v=1&deployment=' + expectedSha, { cache: 'no-store' })
+                      fetch(siteUrl + 'humanity-finish.css?v=1&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'humanity-experience.css?v=1&deployment=' + expectedSha, { cache: 'no-store' })
                     ]);
                     if (cssResponse.ok && lobbyCssResponse.ok && lobbyScriptResponse.ok &&
                         runtimeResponse.ok && globeResponse.ok && textureResponse.ok && unifiedUiResponse.ok && finishCssResponse.ok && experienceCssResponse.ok) {
@@ -103,7 +106,9 @@ jobs:
                           unifiedUiText.includes('.daily-panel') &&
                           unifiedUiText.includes('#view-party') &&
                           finishCssText.includes('#view-daily .atlas-space-backdrop') &&
-                          finishCssText.includes('.growth-planet svg') &&\n                          experienceCssText.includes('.skip-link:focus') &&\n                          experienceCssText.includes('#view-daily .daily-sidebar')) {
+                          finishCssText.includes('.growth-planet svg') &&
+                          experienceCssText.includes('.skip-link:focus') &&
+                          experienceCssText.includes('#view-daily .daily-sidebar')) {
                         core.info('GitHub Pages is serving the updated HUMANITY 3D assets for ' + expectedSha + '.');
                         return;
                       }
