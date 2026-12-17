@@ -587,6 +587,7 @@ async function checkAdminResponsiveLayout(browser, pageErrors) {
     });
     assert.ok(response && response.ok(), 'Admin page should load successfully.');
     await page.locator('#admin-dashboard:not([hidden])').waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForFunction(() => Boolean(document.querySelector('link[href*="humanity-admin-unified.css"]')?.sheet), null, { timeout: 10000 });
     assert.ok(await page.locator('link[href*="humanity-admin-unified.css"]').evaluate(link => Boolean(link.sheet)),
       'The unified admin stylesheet must load on the private admin page.');
 
@@ -633,6 +634,7 @@ async function checkPublicGuidePages(browser, pageErrors) {
       });
       assert.ok(response && response.ok(), path + ' should load successfully.');
       await page.locator('.growth-header').waitFor({ state: 'visible', timeout: 15000 });
+      await page.waitForFunction(() => Boolean(document.querySelector('link[href*="humanity-unified-ui.css"]')?.sheet), null, { timeout: 10000 });
       assert.ok(await page.locator('link[href*="humanity-unified-ui.css"]').evaluate(link => Boolean(link.sheet)),
         path + ' should load the shared HUMANITY stylesheet.');
       const labels = (await page.locator('.growth-nav .nav-item').allTextContents())
@@ -697,6 +699,7 @@ async function main() {
     await dismissCookieNotice(page);
     await page.locator('#daily-start').waitFor({ state: 'attached', timeout: 30000 });
     await sleep(1500);
+    await page.waitForFunction(() => Boolean(document.querySelector('link[href*="humanity-unified-ui.css"]')?.sheet), null, { timeout: 10000 });
     assert.ok(await page.locator('link[href*="humanity-unified-ui.css"]').evaluate(link => Boolean(link.sheet)),
       'The unified HUMANITY stylesheet must load on the main game page.');
     const mainNavLabels = (await page.locator('.main-nav .nav-item').allTextContents())
