@@ -2578,7 +2578,7 @@
       const control = target && target.closest ? target.closest('.nav-item, .practice-pack-card, .archive-date, .public-room-row, .planet-seat') : null;
       if (control && !control.contains(event.relatedTarget)) playSound('hover');
     }, true);
-    $$$('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
+    $$('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
     window.addEventListener('resize', () => requestAnimationFrame(updateNavigationIndicator), { passive: true });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && state.dailyDeadlineAt) refreshDailyTimer();
