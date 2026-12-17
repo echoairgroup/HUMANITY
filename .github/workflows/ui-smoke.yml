@@ -86,7 +86,7 @@ jobs:
                         runtimeResponse.ok && globeResponse.ok && textureResponse.ok && unifiedUiResponse.ok) {
                       const [cssText, lobbyCssText, lobbyScriptText, runtimeText, globeText, textureText, unifiedUiText] = await Promise.all([
                         cssResponse.text(), lobbyCssResponse.text(), lobbyScriptResponse.text(),
-                        runtimeResponse.text(), globeResponse.text(), textureTextResponse = textureResponse.text(),
+                        runtimeResponse.text(), globeResponse.text(), textureResponse.text(),
                         unifiedUiResponse.text()
                       ]);
                       if (cssText.includes('planet-surface-noise.svg') &&
