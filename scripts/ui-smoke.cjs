@@ -604,6 +604,8 @@ async function checkAdminResponsiveLayout(browser, pageErrors) {
     await page.waitForFunction(() => Boolean(document.querySelector('link[href*="humanity-admin-unified.css"]')?.sheet), null, { timeout: 10000 });
     assert.ok(await page.locator('link[href*="humanity-admin-unified.css"]').evaluate(link => Boolean(link.sheet)),
       'The unified admin stylesheet must load on the private admin page.');
+    assert.ok(await page.locator('link[href*="humanity-finish.css"]').evaluate(link => Boolean(link.sheet)),
+      'The shared HUMANITY visual finish stylesheet must load in the admin dashboard.');
 
     for (const width of [320, 375, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 950 });
@@ -651,6 +653,12 @@ async function checkPublicGuidePages(browser, pageErrors) {
       await page.waitForFunction(() => Boolean(document.querySelector('link[href*="humanity-unified-ui.css"]')?.sheet), null, { timeout: 10000 });
       assert.ok(await page.locator('link[href*="humanity-unified-ui.css"]').evaluate(link => Boolean(link.sheet)),
         path + ' should load the shared HUMANITY stylesheet.');
+      await page.waitForFunction(() => document.documentElement.dataset.earthGlobesReady === 'true',
+        null, { timeout: 20000 });
+      assert.ok(await page.locator('link[href*="humanity-finish.css"]').evaluate(link => Boolean(link.sheet)),
+        path + ' should load the HUMANITY visual finish stylesheet.');
+      assert.equal(await page.locator('.growth-orbit [data-earth-globe][data-globe-ready="true"] svg').count(), 1,
+        path + ' should render its guide-page Earth from the real country-boundary data.');
       const labels = (await page.locator('.growth-nav .nav-item').allTextContents())
         .map(value => value.trim()).filter(Boolean);
       for (const label of ['Atlas Daily','Globe Rush','Practice Lab','World Archive','Rankings']) {
@@ -716,6 +724,23 @@ async function main() {
     await page.waitForFunction(() => Boolean(document.querySelector('link[href*="humanity-unified-ui.css"]')?.sheet), null, { timeout: 10000 });
     assert.ok(await page.locator('link[href*="humanity-unified-ui.css"]').evaluate(link => Boolean(link.sheet)),
       'The unified HUMANITY stylesheet must load on the main game page.');
+    await page.waitForFunction(() => document.documentElement.dataset.earthGlobesReady === 'true',
+      null, { timeout: 20000 });
+    assert.ok(await page.locator('link[href*="humanity-finish.css"]').evaluate(link => Boolean(link.sheet)),
+      'The HUMANITY visual finish stylesheet must load on the main game page.');
+    const atlasScene = await page.evaluate(() => {
+      const backdrop = document.querySelector('#view-daily .atlas-space-backdrop');
+      return {
+        opacity: backdrop ? getComputedStyle(backdrop).opacity : null,
+        display: backdrop ? getComputedStyle(backdrop).display : null,
+        planets: document.querySelectorAll('#view-daily .atlas-space-world .atlas-planet').length,
+        realEarths: document.querySelectorAll('#view-daily [data-earth-globe][data-globe-ready="true"]').length
+      };
+    });
+    assert.equal(atlasScene.opacity, '1', 'Atlas Daily should show its full planetary background again.');
+    assert.notEqual(atlasScene.display, 'none', 'Atlas Daily starfield and planets must remain visible.');
+    assert.ok(atlasScene.planets >= 10, 'Atlas Daily should retain the full planetary flight scene.');
+    assert.ok(atlasScene.realEarths >= 1, 'Atlas Daily should render its real Earth map.');
     const mainNavLabels = (await page.locator('.main-nav .nav-item').allTextContents())
       .map(value => value.trim()).filter(Boolean);
     for (const label of ['Atlas Daily','Globe Rush','Practice Lab','World Archive','Rankings']) {

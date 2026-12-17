@@ -7,6 +7,7 @@ on:
       - 'index.html'
       - 'styles.css'
       - 'humanity-unified-ui.css'
+      - 'humanity-finish.css'
       - 'humanity-admin-unified.css'
       - 'atlas-daily.html'
       - 'globe-rush.html'
@@ -61,7 +62,8 @@ jobs:
               'globe-rush-lobby.css?v=2',
               'globe-rush-lobby.js?v=1',
               'globe-rush-3d-runtime.js?v=5',
-              'humanity-unified-ui.css?v=1'
+              'humanity-unified-ui.css?v=2',
+              'humanity-finish.css?v=1'
             ];
             const siteUrl = 'https://echoairgroup.github.io/HUMANITY/';
             while (Date.now() < deadline) {
@@ -73,21 +75,22 @@ jobs:
                 if (response.ok) {
                   const html = await response.text();
                   if (expectedAssets.every(asset => html.includes(asset))) {
-                    const [cssResponse, lobbyCssResponse, lobbyScriptResponse, runtimeResponse, globeResponse, textureResponse, unifiedUiResponse] = await Promise.all([
+                    const [cssResponse, lobbyCssResponse, lobbyScriptResponse, runtimeResponse, globeResponse, textureResponse, unifiedUiResponse, finishCssResponse] = await Promise.all([
                       fetch(siteUrl + 'humanity-3d-depth.css?v=3&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'globe-rush-lobby.css?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'globe-rush-lobby.js?v=1&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'globe-rush-3d-runtime.js?v=5&deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'globe.js?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'globe.js?v=3&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'planet-surface-noise.svg?deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'humanity-unified-ui.css?v=1&deployment=' + expectedSha, { cache: 'no-store' })
+                      fetch(siteUrl + 'humanity-unified-ui.css?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'humanity-finish.css?v=1&deployment=' + expectedSha, { cache: 'no-store' })
                     ]);
                     if (cssResponse.ok && lobbyCssResponse.ok && lobbyScriptResponse.ok &&
-                        runtimeResponse.ok && globeResponse.ok && textureResponse.ok && unifiedUiResponse.ok) {
-                      const [cssText, lobbyCssText, lobbyScriptText, runtimeText, globeText, textureText, unifiedUiText] = await Promise.all([
+                        runtimeResponse.ok && globeResponse.ok && textureResponse.ok && unifiedUiResponse.ok && finishCssResponse.ok) {
+                      const [cssText, lobbyCssText, lobbyScriptText, runtimeText, globeText, textureText, unifiedUiText, finishCssText] = await Promise.all([
                         cssResponse.text(), lobbyCssResponse.text(), lobbyScriptResponse.text(),
                         runtimeResponse.text(), globeResponse.text(), textureResponse.text(),
-                        unifiedUiResponse.text()
+                        unifiedUiResponse.text(), finishCssResponse.text()
                       ]);
                       if (cssText.includes('planet-surface-noise.svg') &&
                           lobbyCssText.includes('.party-centre-scene') &&
@@ -98,7 +101,9 @@ jobs:
                           !globeText.includes('feTurbulence') &&
                           textureText.includes('feTurbulence') &&
                           unifiedUiText.includes('.daily-panel') &&
-                          unifiedUiText.includes('#view-party')) {
+                          unifiedUiText.includes('#view-party') &&
+                          finishCssText.includes('#view-daily .atlas-space-backdrop') &&
+                          finishCssText.includes('.growth-planet svg') {
                         core.info('GitHub Pages is serving the updated HUMANITY 3D assets for ' + expectedSha + '.');
                         return;
                       }

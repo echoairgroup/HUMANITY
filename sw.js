@@ -1,11 +1,15 @@
 'use strict';
 
-const CACHE_NAME = 'humanity-universe-v44';
+const CACHE_NAME = 'humanity-universe-v45';
 const SHELL = [
   './',
   './index.html',
+  './atlas-daily.html',
+  './globe-rush.html',
+  './about.html',
   './styles.css',
-  './humanity-unified-ui.css?v=1',
+  './humanity-unified-ui.css?v=2',
+  './humanity-finish.css?v=1',
   './upgrades.css',
   './globe-rush-space.css?v=2',
   './globe-rush-3d.css?v=1',
@@ -17,7 +21,7 @@ const SHELL = [
   './humanity-layout-fixes.css?v=3',
   './app.js',
   './globe-rush-lobby.js?v=1',
-  './globe.js?v=2',
+  './globe.js?v=3',
   './globe-rush-3d-runtime.js?v=5',
   './humanity-3d-depth.css?v=3',
   './globe-rush-lobby.css?v=2',
@@ -27,7 +31,8 @@ const SHELL = [
   './manifest.webmanifest',
   './admin.html',
   './admin.css?v=3',
-  './humanity-admin-unified.css?v=1',
+  './humanity-admin-unified.css?v=2',
+  './growth-pages.css?v=3',
   './admin.js?v=3'
 ];
 
