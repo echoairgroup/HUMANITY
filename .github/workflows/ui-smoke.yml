@@ -103,7 +103,7 @@ jobs:
                           unifiedUiText.includes('.daily-panel') &&
                           unifiedUiText.includes('#view-party') &&
                           finishCssText.includes('#view-daily .atlas-space-backdrop') &&
-                          finishCssText.includes('.growth-planet svg') {
+                          finishCssText.includes('.growth-planet svg')) {
                         core.info('GitHub Pages is serving the updated HUMANITY 3D assets for ' + expectedSha + '.');
                         return;
                       }
