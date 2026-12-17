@@ -912,6 +912,138 @@ function makePartyTopic(id, category, prompt, names, sourceId) {
 const fromPartyBase = (id, category, prompt, sourceId, names) =>
   makePartyTopic(id, category, prompt, names, sourceId);
 
+
+const EXPANDED_QUESTION_SETS = [
+  fromPartyBase("nordic-countries", "Countries in the Nordic region", "Name a country in the Nordic region.", "europe-countries", ["Denmark","Finland","Iceland","Norway","Sweden"]),
+  fromPartyBase("baltic-countries", "Countries in the Baltic region", "Name a country in the Baltic region.", "europe-countries", ["Estonia","Latvia","Lithuania"]),
+  fromPartyBase("benelux-countries", "Countries in the Benelux region", "Name a Benelux country.", "europe-countries", ["Belgium","Netherlands","Luxembourg"]),
+  fromPartyBase("balkan-countries", "Countries in the Balkans", "Name a country in the Balkans.", "europe-countries", ["Albania","Bosnia and Herzegovina","Bulgaria","Croatia","Greece","Kosovo","Montenegro","North Macedonia","Romania","Serbia","Slovenia"]),
+  fromPartyBase("caucasus-countries", "Countries in the Caucasus", "Name a country in the Caucasus region.", "asia-countries", ["Armenia","Azerbaijan","Georgia"]),
+  fromPartyBase("central-asia-countries", "Countries in Central Asia", "Name a country in Central Asia.", "asia-countries", ["Kazakhstan","Kyrgyzstan","Tajikistan","Turkmenistan","Uzbekistan"]),
+  fromPartyBase("south-asia-countries", "Countries in South Asia", "Name a country in South Asia.", "asia-countries", ["Afghanistan","Bangladesh","Bhutan","India","Maldives","Nepal","Pakistan","Sri Lanka"]),
+  fromPartyBase("landlocked-countries", "Landlocked countries", "Name a landlocked country.", "europe-countries", ["Afghanistan","Andorra","Armenia","Austria","Azerbaijan","Belarus","Bhutan","Bolivia","Botswana","Burkina Faso","Burundi","Central African Republic","Chad","Czechia","Eswatini","Ethiopia","Hungary","Kazakhstan","Kosovo","Kyrgyzstan","Laos","Lesotho","Liechtenstein","Luxembourg","Malawi","Mali","Moldova","Mongolia","Nepal","Niger","North Macedonia","Paraguay","Rwanda","San Marino","Serbia","Slovakia","South Sudan","Switzerland","Tajikistan","Turkmenistan","Uganda","Uzbekistan","Vatican City","Zambia","Zimbabwe"]),
+  fromPartyBase("eastern-europe-countries", "Countries in Eastern Europe", "Name a country in Eastern Europe.", "europe-countries", ["Belarus","Czechia","Hungary","Moldova","Poland","Romania","Russia","Slovakia","Ukraine"]),
+  fromPartyBase("north-african-countries", "Countries in North Africa", "Name a country in North Africa.", "africa-countries", ["Algeria","Egypt","Libya","Morocco","Sudan","Tunisia"]),
+  fromPartyBase("indian-ocean-island-countries", "Island countries in the Indian Ocean", "Name an island country in the Indian Ocean.", "island-countries", ["Comoros","Madagascar","Maldives","Mauritius","Seychelles","Sri Lanka"]),
+  fromPartyBase("pacific-island-countries", "Island countries in the Pacific", "Name an island country in the Pacific Ocean.", "island-countries", ["Fiji","Kiribati","Marshall Islands","Micronesia","Nauru","Palau","Papua New Guinea","Samoa","Solomon Islands","Tonga","Tuvalu","Vanuatu"]),
+  fromPartyBase("alpine-countries", "Countries in the Alpine region", "Name a country in the Alpine region.", "europe-countries", ["Austria","France","Germany","Italy","Liechtenstein","Slovenia","Switzerland"]),
+  fromPartyBase("west-asian-countries", "Countries in West Asia", "Name a country in West Asia.", "asia-countries", ["Bahrain","Cyprus","Iran","Iraq","Israel","Jordan","Kuwait","Lebanon","Oman","Palestine","Qatar","Saudi Arabia","Syria","Turkey","United Arab Emirates","Yemen"]),
+  fromPartyBase("northern-europe-capitals", "Capital cities in Northern Europe", "Name a capital city in Northern Europe.", "capital-cities", ["Copenhagen","Helsinki","Reykjavík","Oslo","Stockholm","Tallinn","Riga","Vilnius","Dublin","London"]),
+  fromPartyBase("western-europe-capitals", "Capital cities in Western Europe", "Name a capital city in Western Europe.", "capital-cities", ["Paris","Berlin","Vienna","Brussels","Amsterdam","Bern","Luxembourg City","Vaduz","Monaco"]),
+  fromPartyBase("southern-europe-capitals", "Capital cities in Southern Europe", "Name a capital city in Southern Europe.", "capital-cities", ["Rome","Madrid","Lisbon","Athens","Valletta","Nicosia","Andorra la Vella","San Marino","Vatican City"]),
+  fromPartyBase("eastern-europe-capitals", "Capital cities in Eastern Europe", "Name a capital city in Eastern Europe.", "capital-cities", ["Warsaw","Prague","Bratislava","Budapest","Bucharest","Sofia","Kyiv","Minsk","Chișinău","Moscow","Belgrade","Sarajevo","Podgorica","Skopje","Tirana","Zagreb","Ljubljana"]),
+  fromPartyBase("central-american-capitals", "Capital cities in Central America", "Name a capital city in Central America.", "capital-cities", ["Belmopan","Guatemala City","Tegucigalpa","San Salvador","Managua","San José","Panama City"]),
+  fromPartyBase("caribbean-capitals", "Capital cities in the Caribbean", "Name a capital city in the Caribbean.", "capital-cities", ["Havana","Kingston","Port-au-Prince","Santo Domingo","Nassau","Bridgetown","Port of Spain","Castries","Kingstown","Roseau","Basseterre","St. John's"]),
+  fromPartyBase("south-american-capitals", "Capital cities in South America", "Name a capital city in South America.", "capital-cities", ["Buenos Aires","Brasília","Santiago","Bogotá","Quito","Georgetown","Asunción","Lima","Paramaribo","Montevideo","Caracas","Sucre"]),
+  fromPartyBase("north-american-capitals", "Capital cities in North America", "Name a capital city in North America.", "capital-cities", ["Ottawa","Washington","Mexico City"]),
+  fromPartyBase("west-african-capitals", "Capital cities in West Africa", "Name a capital city in West Africa.", "capital-cities", ["Abuja","Accra","Bamako","Dakar","Freetown","Conakry","Monrovia","Niamey","Ouagadougou","Porto-Novo","Lomé","Yamoussoukro","Banjul","Bissau","Nouakchott"]),
+  fromPartyBase("east-african-capitals", "Capital cities in East Africa", "Name a capital city in East Africa.", "capital-cities", ["Nairobi","Addis Ababa","Kampala","Kigali","Dodoma","Juba","Mogadishu","Asmara","Djibouti","Antananarivo","Port Louis","Moroni","Victoria","Khartoum"]),
+  fromPartyBase("southern-african-capitals", "Capital cities in Southern Africa", "Name a capital city in Southern Africa.", "capital-cities", ["Pretoria","Gaborone","Windhoek","Maseru","Mbabane","Lusaka","Harare","Maputo","Lilongwe","Luanda"]),
+  fromPartyBase("north-african-capitals", "Capital cities in North Africa", "Name a capital city in North Africa.", "capital-cities", ["Cairo","Rabat","Tunis","Algiers","Tripoli","Khartoum"]),
+  fromPartyBase("south-asian-capitals", "Capital cities in South Asia", "Name a capital city in South Asia.", "capital-cities", ["Kabul","Dhaka","Thimphu","New Delhi","Malé","Kathmandu","Islamabad","Colombo"]),
+  fromPartyBase("east-asian-capitals", "Capital cities in East Asia", "Name a capital city in East Asia.", "capital-cities", ["Beijing","Tokyo","Seoul","Pyongyang","Ulaanbaatar"]),
+  fromPartyBase("southeast-asian-capitals", "Capital cities in Southeast Asia", "Name a capital city in Southeast Asia.", "capital-cities", ["Bangkok","Hanoi","Phnom Penh","Vientiane","Naypyidaw","Kuala Lumpur","Singapore","Manila","Jakarta","Bandar Seri Begawan","Dili"]),
+  fromPartyBase("central-asian-capitals", "Capital cities in Central Asia", "Name a capital city in Central Asia.", "capital-cities", ["Astana","Bishkek","Dushanbe","Ashgabat","Tashkent"]),
+  fromPartyBase("middle-east-capitals", "Capital cities in the Middle East", "Name a capital city in the Middle East.", "capital-cities", ["Amman","Beirut","Baghdad","Tehran","Riyadh","Doha","Manama","Kuwait City","Muscat","Abu Dhabi","Sana'a","Damascus","Ankara"]),
+  fromPartyBase("north-american-cities", "Major cities in North America", "Name a major city in North America.", "major-cities", ["New York City","Los Angeles","Chicago","Toronto","Vancouver","Montreal","Mexico City","Houston","San Francisco","Miami","Dallas","Seattle"]),
+  fromPartyBase("south-american-cities", "Major cities in South America", "Name a major city in South America.", "major-cities", ["São Paulo","Rio de Janeiro","Buenos Aires","Lima","Bogotá","Santiago","Quito","Medellín","Caracas","Montevideo","La Paz","Recife"]),
+  fromPartyBase("central-american-cities", "Major cities in Central America", "Name a major city in Central America.", "major-cities", ["Guatemala City","San José","Panama City","San Salvador","Tegucigalpa","Managua","Belize City","San Pedro Sula"]),
+  fromPartyBase("caribbean-cities", "Major cities in the Caribbean", "Name a major city in the Caribbean.", "major-cities", ["Havana","Kingston","Santo Domingo","Port-au-Prince","San Juan","Nassau","Bridgetown","Port of Spain","Willemstad","Oranjestad"]),
+  fromPartyBase("south-asian-cities", "Major cities in South Asia", "Name a major city in South Asia.", "major-cities", ["Mumbai","Delhi","Dhaka","Karachi","Lahore","Kathmandu","Colombo","Bengaluru","Chennai","Hyderabad","Islamabad"]),
+  fromPartyBase("southeast-asian-cities", "Major cities in Southeast Asia", "Name a major city in Southeast Asia.", "major-cities", ["Bangkok","Hanoi","Ho Chi Minh City","Manila","Jakarta","Kuala Lumpur","Singapore","Phnom Penh","Yangon","Surabaya"]),
+  fromPartyBase("east-asian-cities", "Major cities in East Asia", "Name a major city in East Asia.", "major-cities", ["Tokyo","Osaka","Kyoto","Seoul","Busan","Beijing","Shanghai","Guangzhou","Hong Kong","Taipei","Ulaanbaatar"]),
+  fromPartyBase("middle-east-cities", "Major cities in the Middle East", "Name a major city in the Middle East.", "major-cities", ["Dubai","Abu Dhabi","Riyadh","Jeddah","Doha","Kuwait City","Muscat","Tel Aviv","Amman","Beirut","Baghdad","Tehran","Ankara"]),
+  fromPartyBase("west-african-cities", "Major cities in West Africa", "Name a major city in West Africa.", "major-cities", ["Lagos","Accra","Abidjan","Dakar","Bamako","Conakry","Freetown","Monrovia","Lomé","Ouagadougou"]),
+  fromPartyBase("east-african-cities", "Major cities in East Africa", "Name a major city in East Africa.", "major-cities", ["Nairobi","Addis Ababa","Kampala","Kigali","Dar es Salaam","Dodoma","Mombasa","Mogadishu","Asmara","Djibouti"]),
+  fromPartyBase("southern-african-cities", "Major cities in Southern Africa", "Name a major city in Southern Africa.", "major-cities", ["Johannesburg","Cape Town","Durban","Pretoria","Windhoek","Gaborone","Harare","Lusaka","Maputo"]),
+  fromPartyBase("north-african-cities", "Major cities in North Africa", "Name a major city in North Africa.", "major-cities", ["Cairo","Alexandria","Casablanca","Marrakesh","Algiers","Tunis","Tripoli","Khartoum","Rabat"]),
+  fromPartyBase("oceanian-cities", "Major cities in Oceania", "Name a major city in Oceania.", "major-cities", ["Sydney","Melbourne","Brisbane","Perth","Auckland","Wellington","Suva","Port Moresby","Nouméa","Honiara"]),
+  fromPartyBase("northern-europe-cities", "Major cities in Northern Europe", "Name a major city in Northern Europe.", "major-cities", ["London","Dublin","Copenhagen","Stockholm","Oslo","Helsinki","Reykjavík","Tallinn","Riga","Vilnius","Bergen","Gothenburg"]),
+  fromPartyBase("southern-europe-cities", "Major cities in Southern Europe", "Name a major city in Southern Europe.", "major-cities", ["Rome","Madrid","Barcelona","Lisbon","Athens","Naples","Seville","Valencia","Florence","Dubrovnik","Split","Porto"]),
+  fromPartyBase("eastern-europe-cities", "Major cities in Eastern Europe", "Name a major city in Eastern Europe.", "major-cities", ["Warsaw","Prague","Budapest","Bucharest","Sofia","Kyiv","Kraków","Saint Petersburg","Belgrade","Zagreb","Vilnius","Bratislava"]),
+  fromPartyBase("western-europe-cities", "Major cities in Western Europe", "Name a major city in Western Europe.", "major-cities", ["Paris","Berlin","Amsterdam","Brussels","Vienna","Zurich","Geneva","Munich","Frankfurt","Hamburg","Luxembourg City"]),
+  fromPartyBase("north-american-rivers", "Rivers in North America", "Name a major river in North America.", "world-rivers", ["Mississippi","Missouri River","Colorado River","Columbia River","St. Lawrence River","Mackenzie River","Yukon River","Rio Grande","Hudson River","Ohio River"]),
+  fromPartyBase("south-american-rivers", "Rivers in South America", "Name a major river in South America.", "world-rivers", ["Amazon River","Paraná","Orinoco","São Francisco River","Magdalena River","Uruguay River","Madeira River","Tocantins River"]),
+  fromPartyBase("oceanian-rivers", "Rivers in Oceania", "Name a major river in Oceania.", "world-rivers", ["Murray River","Darling River","Waikato River","Sepik River","Fly River","Clutha River"]),
+  fromPartyBase("central-asian-rivers", "Rivers in Central Asia", "Name a major river in Central Asia.", "world-rivers", ["Amu Darya","Syr Darya","Ili River","Irtysh River","Ural River","Tarim River","Chu River","Naryn River"]),
+  fromPartyBase("middle-east-rivers", "Rivers in the Middle East", "Name a major river in the Middle East.", "world-rivers", ["Tigris","Euphrates","Jordan River","Orontes","Kura River","Aras River","Karun River"]),
+  fromPartyBase("southeast-asian-rivers", "Rivers in Southeast Asia", "Name a major river in Southeast Asia.", "world-rivers", ["Mekong","Irrawaddy","Chao Phraya","Red River","Salween","Kapuas River","Mahakam River"]),
+  fromPartyBase("north-african-rivers", "Rivers in North Africa", "Name a major river in North Africa.", "world-rivers", ["Nile","Oum Er-Rbia","Draa River","Chelif River","Medjerda","Moulouya","Sebou","Tafna River"]),
+  fromPartyBase("north-american-mountains", "Mountains in North America", "Name a famous mountain in North America.", "mountains", ["Denali","Mount Logan","Mount Rainier","Mount Whitney","Mount Elbert","Popocatépetl","Mount Robson"]),
+  fromPartyBase("south-american-mountains", "Mountains in South America", "Name a famous mountain in South America.", "mountains", ["Aconcagua","Ojos del Salado","Monte Pissis","Huascarán","Chimborazo","Cotopaxi","Illimani","Fitz Roy"]),
+  fromPartyBase("oceanian-mountains", "Mountains in Oceania", "Name a famous mountain in Oceania.", "mountains", ["Mount Kosciuszko","Puncak Jaya","Mount Wilhelm","Aoraki / Mount Cook","Mount Taranaki","Mount Ruapehu"]),
+  fromPartyBase("central-asian-mountains", "Mountains in Central Asia", "Name a famous mountain in Central Asia.", "mountains", ["Ismoil Somoni Peak","Jengish Chokusu","Khan Tengri","Lenin Peak","Muztagh Ata","Belukha Mountain"]),
+  fromPartyBase("european-mountain-ranges", "Mountain ranges in Europe", "Name a mountain range in Europe.", "mountains", ["Alps","Pyrenees","Carpathians","Apennines","Scandinavian Mountains","Caucasus Mountains","Dinaric Alps","Balkan Mountains","Julian Alps","Dolomites"]),
+  fromPartyBase("asian-mountain-ranges", "Mountain ranges in Asia", "Name a mountain range in Asia.", "mountains", ["Himalayas","Karakoram","Hindu Kush","Pamir Mountains","Tian Shan","Altai Mountains","Kunlun Mountains","Zagros Mountains","Ural Mountains"]),
+  fromPartyBase("african-mountain-ranges", "Mountain ranges in Africa", "Name a mountain range in Africa.", "mountains", ["Atlas Mountains","Drakensberg","Ethiopian Highlands","Rwenzori Mountains","Simien Mountains","Tibesti Mountains","Ahaggar Mountains","Eastern Arc Mountains"]),
+  fromPartyBase("north-american-islands", "Islands in North America", "Name an island in or near North America.", "islands", ["Greenland","Baffin Island","Newfoundland","Vancouver Island","Cuba","Hispaniola","Jamaica","Puerto Rico","Ellesmere Island"]),
+  fromPartyBase("south-american-islands", "Islands in South America", "Name an island in or near South America.", "islands", ["Tierra del Fuego","Marajó","Chiloé","Galápagos Islands","Falkland Islands","Trinidad","Margarita Island"]),
+  fromPartyBase("indian-ocean-islands", "Islands in the Indian Ocean", "Name an island in the Indian Ocean.", "islands", ["Madagascar","Sri Lanka","Maldives","Mauritius","Réunion","Seychelles","Comoros","Socotra"]),
+  fromPartyBase("atlantic-islands", "Islands in the Atlantic Ocean", "Name an island in the Atlantic Ocean.", "islands", ["Iceland","Ireland","Great Britain","Newfoundland","Azores","Madeira","Canary Islands","Cape Verde","Bermuda","Saint Helena"]),
+  fromPartyBase("arctic-islands", "Islands in the Arctic", "Name an island in the Arctic region.", "islands", ["Greenland","Baffin Island","Ellesmere Island","Svalbard","Novaya Zemlya","Wrangel Island","Banks Island","Victoria Island"]),
+  fromPartyBase("oceanian-islands", "Islands in Oceania", "Name an island in Oceania.", "islands", ["New Guinea","Australia","North Island","South Island","Tasmania","Fiji","Vanuatu","Samoa","Tonga","New Caledonia"]),
+  fromPartyBase("asian-islands", "Islands in Asia", "Name an island in Asia.", "islands", ["Borneo","Sumatra","Java","Honshu","Hokkaido","Luzon","Mindanao","Taiwan","Sakhalin","Sri Lanka"]),
+  fromPartyBase("african-islands", "Islands in Africa", "Name an island in or near Africa.", "islands", ["Madagascar","Zanzibar","Bioko","São Tomé","Príncipe","Pemba Island","Mauritius","Seychelles"]),
+  fromPartyBase("asian-lakes", "Lakes in Asia", "Name a major lake in Asia.", "lakes", ["Lake Baikal","Caspian Sea","Aral Sea","Lake Balkhash","Issyk-Kul","Qinghai Lake","Tonlé Sap","Lake Van","Lake Urmia","Dead Sea"]),
+  fromPartyBase("south-american-lakes", "Lakes in South America", "Name a major lake in South America.", "lakes", ["Lake Titicaca","Lake Maracaibo","Lake Argentino","General Carrera Lake","Lake Poopó","Lake Llanquihue"]),
+  fromPartyBase("oceanian-lakes", "Lakes in Oceania", "Name a major lake in Oceania.", "lakes", ["Lake Eyre","Lake Taupō","Lake Te Anau","Lake Wakatipu","Lake Torrens","Lake Rotorua"]),
+  fromPartyBase("central-american-lakes", "Lakes in Central America", "Name a major lake in Central America.", "lakes", ["Lake Nicaragua","Lake Managua","Lake Atitlán","Lake Izabal","Lake Gatún","Lake Bayano"]),
+  fromPartyBase("north-african-lakes", "Lakes in North Africa", "Name a major lake in North Africa.", "lakes", ["Lake Nasser","Lake Chad","Lake Qarun","Lake Burullus","Lake Mariout"]),
+  fromPartyBase("australian-deserts", "Deserts in Australia", "Name a desert in Australia.", "deserts", ["Great Victoria Desert","Great Sandy Desert","Simpson Desert","Tanami Desert","Gibson Desert","Little Sandy Desert","Strzelecki Desert"]),
+  fromPartyBase("north-african-deserts", "Deserts in North Africa", "Name a desert in North Africa.", "deserts", ["Sahara","Libyan Desert","Nubian Desert","Western Desert","White Desert","Ténéré Desert"]),
+  fromPartyBase("south-african-deserts", "Deserts and drylands in Southern Africa", "Name a desert or dryland in Southern Africa.", "deserts", ["Kalahari Desert","Namib Desert","Karoo","Richtersveld","Tankwa Karoo","Knersvlakte","Namaqualand"]),
+  fromPartyBase("central-asian-deserts", "Deserts in Central Asia", "Name a desert in Central Asia.", "deserts", ["Karakum Desert","Kyzylkum Desert","Taklamakan Desert","Gobi Desert","Thar Desert"]),
+  fromPartyBase("polar-deserts", "Polar deserts", "Name a polar desert.", "deserts", ["Antarctic Desert","McMurdo Dry Valleys","Arctic Desert"]),
+  fromPartyBase("atlantic-seas", "Seas of the Atlantic", "Name a sea connected to the Atlantic Ocean.", "seas", ["Norwegian Sea","North Sea","Caribbean Sea","Labrador Sea","Sargasso Sea","Celtic Sea","Baltic Sea","Irminger Sea"]),
+  fromPartyBase("pacific-seas", "Seas of the Pacific", "Name a sea in the Pacific Ocean.", "seas", ["Bering Sea","Sea of Okhotsk","Sea of Japan","Yellow Sea","East China Sea","South China Sea","Coral Sea","Tasman Sea","Philippine Sea"]),
+  fromPartyBase("indian-ocean-seas", "Seas of the Indian Ocean", "Name a sea or gulf in the Indian Ocean region.", "seas", ["Arabian Sea","Red Sea","Andaman Sea","Timor Sea","Laccadive Sea","Gulf of Aden","Gulf of Oman"]),
+  fromPartyBase("arctic-seas", "Seas of the Arctic", "Name a sea in the Arctic Ocean region.", "seas", ["Barents Sea","Kara Sea","Laptev Sea","East Siberian Sea","Chukchi Sea","Beaufort Sea","Greenland Sea","White Sea"]),
+  fromPartyBase("southern-ocean-seas", "Seas of the Southern Ocean", "Name a sea in the Southern Ocean.", "seas", ["Weddell Sea","Ross Sea","Amundsen Sea","Bellingshausen Sea","Scotia Sea"]),
+  fromPartyBase("oceanian-landmarks", "Landmarks in Oceania", "Name a famous landmark in Oceania.", "world-landmarks", ["Sydney Opera House","Uluru","Great Barrier Reef","Milford Sound","Bungle Bungle Range","Te Wahipounamu","Nan Madol"]),
+  fromPartyBase("middle-east-landmarks", "Landmarks in the Middle East", "Name a famous landmark in the Middle East.", "world-landmarks", ["Burj Khalifa","Petra","Dome of the Rock","Persepolis","Masada","Sheikh Zayed Grand Mosque","Hagia Sophia","Church of the Holy Sepulchre","Al-Aqsa Mosque"]),
+  fromPartyBase("south-asian-landmarks", "Landmarks in South Asia", "Name a famous landmark in South Asia.", "world-landmarks", ["Taj Mahal","Red Fort","Qutub Minar","Hawa Mahal","Sigiriya","Golden Temple","Lahore Fort","Kathmandu Durbar Square","Boudhanath"]),
+  fromPartyBase("north-african-landmarks", "Landmarks in North Africa", "Name a famous landmark in North Africa.", "world-landmarks", ["Great Pyramids of Giza","Great Sphinx of Giza","Karnak Temple","Abu Simbel","Medina of Marrakesh","Leptis Magna","Volubilis","Hassan Tower"]),
+  fromPartyBase("east-african-landmarks", "Landmarks in East Africa", "Name a famous landmark in East Africa.", "world-landmarks", ["Lalibela Rock-Hewn Churches","Serengeti National Park","Mount Kilimanjaro","Stone Town","Fort Jesus","Olduvai Gorge"]),
+  fromPartyBase("north-american-landmarks", "Landmarks in North America", "Name a famous landmark in North America.", "world-landmarks", ["Statue of Liberty","Golden Gate Bridge","Grand Canyon","CN Tower","Chichen Itza","Mount Rushmore","White House","Space Needle","Alcatraz"]),
+  fromPartyBase("south-american-landmarks", "Landmarks in South America", "Name a famous landmark in South America.", "world-landmarks", ["Machu Picchu","Christ the Redeemer","Iguazu Falls","Galápagos Islands","Easter Island","Salar de Uyuni","Nazca Lines","Angel Falls"]),
+  makePartyTopic("european-waterfalls", "Waterfalls in Europe", "Name a famous waterfall in Europe.", ["Rhine Falls","Dettifoss","Gullfoss","Vøringsfossen","Krimml Waterfalls","Plitvice Waterfalls","Staubbach Falls"]),
+  makePartyTopic("north-american-waterfalls", "Waterfalls in North America", "Name a famous waterfall in North America.", ["Niagara Falls","Yosemite Falls","Grand Falls","Multnomah Falls","Havasu Falls","Bridalveil Fall","Shoshone Falls"]),
+  makePartyTopic("south-american-waterfalls", "Waterfalls in South America", "Name a famous waterfall in South America.", ["Iguazu Falls","Angel Falls","Kaieteur Falls","Gocta Falls","Salto del Monday","Tequendama Falls"]),
+  makePartyTopic("african-waterfalls", "Waterfalls in Africa", "Name a famous waterfall in Africa.", ["Victoria Falls","Tugela Falls","Ouzoud Falls","Murchison Falls","Blue Nile Falls","Epupa Falls"]),
+  makePartyTopic("asian-waterfalls", "Waterfalls in Asia", "Name a famous waterfall in Asia.", ["Huangguoshu Waterfall","Jog Falls","Dudhsagar Falls","Ban Gioc–Detian Falls","Nohkalikai Falls","Jeongbang Falls","Kuang Si Falls"]),
+  makePartyTopic("oceanian-waterfalls", "Waterfalls in Oceania", "Name a famous waterfall in Oceania.", ["Sutherland Falls","Huka Falls","Wallaman Falls","Russell Falls","Jim Jim Falls","Purling Brook Falls"]),
+  makePartyTopic("european-bridges", "Bridges in Europe", "Name a famous bridge in Europe.", ["Tower Bridge","Millau Viaduct","Charles Bridge","Rialto Bridge","Pont Neuf","Ponte Vecchio","Øresund Bridge","Vasco da Gama Bridge"]),
+  makePartyTopic("north-american-bridges", "Bridges in North America", "Name a famous bridge in North America.", ["Golden Gate Bridge","Brooklyn Bridge","Mackinac Bridge","Sunshine Skyway Bridge","Royal Gorge Bridge","Chesapeake Bay Bridge","Confederation Bridge"]),
+  makePartyTopic("south-american-bridges", "Bridges in South America", "Name a famous bridge in South America.", ["Puente de la Mujer","Juscelino Kubitschek Bridge","Rio–Niterói Bridge","Pumarejo Bridge","Puente de Occidente","General Rafael Urdaneta Bridge"]),
+  makePartyTopic("asian-bridges", "Bridges in Asia", "Name a famous bridge in Asia.", ["Akashi-Kaikyō Bridge","Danyang–Kunshan Grand Bridge","Hong Kong–Zhuhai–Macau Bridge","Bandra-Worli Sea Link","Howrah Bridge","Tokyo Bay Aqua-Line","Tsing Ma Bridge"]),
+  makePartyTopic("african-bridges", "Bridges in Africa", "Name a famous bridge in Africa.", ["6th October Bridge","Nelson Mandela Bridge","Maputo–Katembe Bridge","Sidi M'Cid Bridge","Kigamboni Bridge"]),
+  makePartyTopic("oceanian-bridges", "Bridges in Oceania", "Name a famous bridge in Oceania.", ["Sydney Harbour Bridge","Story Bridge","Auckland Harbour Bridge","Anzac Bridge","Tasman Bridge","Gateway Bridge"]),
+  makePartyTopic("european-volcanoes", "Volcanoes in Europe", "Name a famous volcano in Europe.", ["Mount Etna","Mount Vesuvius","Stromboli","Hekla","Eyjafjallajökull","Teide","Santorini"]),
+  makePartyTopic("north-american-volcanoes", "Volcanoes in North America", "Name a famous volcano in North America.", ["Mount St. Helens","Popocatépetl","Kīlauea","Mauna Loa","Mount Rainier","Mount Redoubt","Mount Shasta","Mount Hood"]),
+  makePartyTopic("south-american-volcanoes", "Volcanoes in South America", "Name a famous volcano in South America.", ["Cotopaxi","Villarrica","Nevado del Ruiz","Ojos del Salado","Tungurahua","Llaima","Sabancaya"]),
+  makePartyTopic("african-volcanoes", "Volcanoes in Africa", "Name a famous volcano in Africa.", ["Mount Nyiragongo","Mount Cameroon","Ol Doinyo Lengai","Erta Ale","Mount Meru","Mount Kilimanjaro"]),
+  makePartyTopic("asian-volcanoes", "Volcanoes in Asia", "Name a famous volcano in Asia.", ["Mount Fuji","Krakatoa","Mount Pinatubo","Mayon Volcano","Taal Volcano","Merapi","Mount Bromo","Sakurajima","Mount Tambora"]),
+  makePartyTopic("oceanian-volcanoes", "Volcanoes in Oceania", "Name a famous volcano in Oceania.", ["Whakaari / White Island","Mount Ruapehu","Mount Taranaki","Mount Yasur","Rabaul","Ambrym","Ulawun"]),
+  fromPartyBase("oceanian-dishes", "Dishes from Oceania", "Name a well-known dish from Oceania.", "popular-dishes", ["Meat pie","Pavlova","Hāngī","Lamington","Vegemite toast","Kokoda","Palusami","Lap lap","Sapasui"]),
+  fromPartyBase("south-asian-dishes", "Dishes from South Asia", "Name a well-known dish from South Asia.", "popular-dishes", ["Biryani","Rogan Josh","Butter Chicken","Dosa","Idli","Samosa","Tandoori chicken","Hoppers","Kottu Roti","Dal","Chaat"]),
+  fromPartyBase("middle-eastern-dishes", "Dishes from the Middle East", "Name a well-known dish from the Middle East.", "popular-dishes", ["Hummus","Falafel","Shawarma","Mansaf","Kibbeh","Fattoush","Tabbouleh","Kabsa","Mujadara","Dolma"]),
+  fromPartyBase("caribbean-dishes", "Dishes from the Caribbean", "Name a well-known dish from the Caribbean.", "popular-dishes", ["Jerk chicken","Ackee and saltfish","Roti","Callaloo","Pelau","Pepperpot","Cou-cou and flying fish","Mofongo"]),
+  fromPartyBase("north-american-dishes", "Dishes from North America", "Name a well-known dish from North America.", "popular-dishes", ["Poutine","Gumbo","Jambalaya","Clam chowder","Barbecue ribs","Biscuits and gravy","Tacos","Cheeseburger","Chili con carne"]),
+  fromPartyBase("central-american-dishes", "Dishes from Central America", "Name a well-known dish from Central America.", "popular-dishes", ["Pupusas","Gallo pinto","Tamales","Baleadas","Pepián","Sopa de mondongo","Sancocho","Rondon"]),
+  fromPartyBase("oceanian-snacks", "Snacks from Oceania", "Name a popular snack from Oceania.", "popular-snacks", ["Anzac biscuit","Fairy bread","Tim Tam","Lamington","Meat pie","Twisties","Pineapple Lumps","Hokey pokey"]),
+  fromPartyBase("african-snacks", "Snacks from Africa", "Name a popular snack from Africa.", "popular-snacks", ["Biltong","Mandazi","Chin chin","Puff-puff","Koeksisters","Kelewele","Kuli-kuli","Samosa"]),
+  fromPartyBase("american-snacks", "Snacks from the Americas", "Name a popular snack from North or South America.", "popular-snacks", ["Nachos","Tortilla chips","Popcorn","Pretzels","Plantain chips","Empanadas","Churros","Beef jerky"]),
+  fromPartyBase("middle-east-snacks", "Snacks from the Middle East", "Name a popular snack from the Middle East.", "popular-snacks", ["Baklava","Knafeh","Turkish delight","Ma'amoul","Halva","Sambousek"]),
+  fromPartyBase("south-asian-snacks", "Snacks from South Asia", "Name a popular snack from South Asia.", "popular-snacks", ["Samosa","Pakora","Pani puri","Vada pav","Bhel puri","Murukku","Chakli","Aloo tikki"]),
+  fromPartyBase("caribbean-snacks", "Snacks from the Caribbean", "Name a popular snack from the Caribbean.", "popular-snacks", ["Plantain chips","Johnny cakes","Festival","Cassava pone","Coconut drops","Saltfish fritters"]),
+  fromPartyBase("european-languages", "Languages of Europe", "Name a language spoken in Europe.", "languages", ["English","French","German","Spanish","Portuguese","Italian","Dutch","Polish","Swedish","Greek","Russian","Ukrainian"]),
+  fromPartyBase("asian-languages", "Languages of Asia", "Name a language spoken in Asia.", "languages", ["Mandarin Chinese","Hindi","Bengali","Japanese","Korean","Thai","Vietnamese","Indonesian","Urdu","Persian","Turkish","Arabic"]),
+  fromPartyBase("african-languages", "Languages of Africa", "Name a language spoken in Africa.", "languages", ["Swahili","Hausa","Yoruba","Igbo","Amharic","Oromo","Somali","Zulu","Xhosa","Afrikaans","Wolof"]),
+  fromPartyBase("american-languages", "Languages of the Americas", "Name a language spoken in North or South America.", "languages", ["English","Spanish","Portuguese","French","Quechua","Guarani","Aymara","Haitian Creole","Nahuatl","Navajo","Inuktitut"]),
+  fromPartyBase("oceanian-languages", "Languages of Oceania", "Name a language spoken in Oceania.", "languages", ["Māori","Samoan","Tongan","Fijian","Tok Pisin","Bislama","Hawaiian","Tahitian"]),
+  fromPartyBase("middle-eastern-languages", "Languages of the Middle East", "Name a language spoken in the Middle East.", "languages", ["Arabic","Hebrew","Persian","Turkish","Kurdish","Armenian","Azerbaijani","Georgian","Pashto","Assyrian Neo-Aramaic"])
+];
+
 const PARTY_EXTRA_QUESTIONS = [
   makePartyTopic("north-america-countries","Countries in North America","Name a country in North America",["Canada","United States","Mexico","Guatemala","Belize","Honduras","El Salvador","Nicaragua","Costa Rica","Panama","Cuba","Jamaica","Haiti","Dominican Republic","The Bahamas","Barbados","Trinidad and Tobago","Grenada","Saint Lucia","Antigua and Barbuda","Dominica","Saint Kitts and Nevis","Saint Vincent and the Grenadines"]),
   makePartyTopic("central-america-countries","Countries in Central America","Name a country in Central America",["Belize","Guatemala","Honduras","El Salvador","Nicaragua","Costa Rica","Panama"]),
@@ -969,7 +1101,8 @@ const PARTY_EXTRA_QUESTIONS = [
   fromPartyBase("european-snacks","Snacks from Europe","Name a popular snack from Europe","popular-snacks",["Pretzel","Churros","Poutine","Arancini","Börek","Bruschetta","Scotch egg","Kroket"]),
   fromPartyBase("asian-snacks","Snacks from Asia","Name a popular snack from Asia","popular-snacks",["Samosa","Spring roll","Falafel","Takoyaki","Onigiri","Pani puri","Dumplings","Kimbap","Pocky","Edamame"]),
   makePartyTopic("oceania-capitals","Capital cities in Oceania","Name a capital city in Oceania",["Canberra","Wellington","Suva","Apia","Nukuʻalofa","Port Vila","Honiara"]),
-  fromPartyBase("oceans","Oceans","Name an ocean in the world","seas",["Pacific Ocean","Atlantic Ocean","Indian Ocean","Arctic Ocean","Southern Ocean"])
+  fromPartyBase("oceans","Oceans","Name an ocean in the world","seas",["Pacific Ocean","Atlantic Ocean","Indian Ocean","Arctic Ocean","Southern Ocean"]),
+  ...EXPANDED_QUESTION_SETS
 ].filter(Boolean);
 
 function buildPartyQuestionPool() {
@@ -1036,8 +1169,8 @@ function classifyDailyQuestion(item) {
   if (item.type === 'currency') return 'currency';
   if (item.type === 'culture' || item.domain === 'culture') return 'culture';
   if (item.type === 'cities' || /capital|cities/i.test(item.category)) return 'cities';
-  if (item.type === 'nature' || /river|mountain|island|lake|sea|ocean|desert|park/i.test(item.category)) return 'nature';
-  if (item.type === 'landmarks' || /landmark|heritage/i.test(item.category)) return 'landmarks';
+  if (item.type === 'nature' || /river|mountain|island|lake|sea|ocean|desert|park|waterfall|volcano/i.test(item.category)) return 'nature';
+  if (item.type === 'landmarks' || /landmark|heritage|bridge/i.test(item.category)) return 'landmarks';
   if (/countries|country/i.test(item.category)) return 'countries';
   return item.domain === 'geography' ? 'geography' : 'culture';
 }
@@ -1050,52 +1183,32 @@ function generateDailyChallenge(date, excludedQuestionIds = []) {
   const selected = [];
   const selectedIds = new Set();
 
-  const selectFrom = (poolName, pool) => {
-    const fresh = pool.filter(item => !selectedIds.has(item.id));
-    if (!fresh.length) return false;
-    const choice = seededShuffle(
-      fresh,
-      'HUMANITY-' + poolName.toUpperCase() + '-' + date
-    )[0];
-    selected.push(choice);
-    selectedIds.add(choice.id);
-    return true;
-  };
-
-  // Keep one culture question whenever a fresh culture topic is available.
-  const culturePool = available.filter(item => classifyDailyQuestion(item) === 'culture');
-  const hasCultureQuestion = selectFrom('culture', culturePool);
-
-  // Spread the geography questions across the established topic families.
-  const pools = ['flags', 'countries', 'cities', 'nature', 'landmarks'];
-  for (const poolName of pools) {
-    const pool = available.filter(item => {
-      const type = classifyDailyQuestion(item);
-      return (type === 'currency' ? 'countries' : type) === poolName;
-    });
-    selectFrom(poolName, pool);
+  // Keep the familiar one-question culture slot, but let the geography mix
+  // vary every day instead of forcing the same five topic families.
+  const culturePool = seededShuffle(
+    available.filter(item => item.domain === 'culture'),
+    'HUMANITY-CULTURE-' + date
+  );
+  if (culturePool.length) {
+    selected.push(culturePool[0]);
+    selectedIds.add(culturePool[0].id);
   }
 
-  // Fill the remaining geography slots from the wider regional question bank.
-  const targetGeographyCount = hasCultureQuestion ? 6 : 7;
   const geographyPool = seededShuffle(
-    available.filter(item => item.domain === 'geography' && !selectedIds.has(item.id)),
+    available.filter(item => item.domain === 'geography'),
     'HUMANITY-GEOGRAPHY-' + date
   );
-
+  const familyCounts = new Map();
   for (const item of geographyPool) {
     if (selected.length >= 7) break;
-    const geographyCount = selected.reduce(
-      (count, current) => count + (current.domain === 'geography' ? 1 : 0),
-      0
-    );
-    if (geographyCount >= targetGeographyCount) break;
+    const family = classifyDailyQuestion(item);
+    const count = familyCounts.get(family) || 0;
+    if (count >= 2) continue;
     selected.push(item);
     selectedIds.add(item.id);
+    familyCounts.set(family, count + 1);
   }
 
-  // A category may be temporarily exhausted by the seven-edition cooldown.
-  // Fill from any remaining unused topic instead of repeating a recent question.
   if (selected.length < 7) {
     const remaining = seededShuffle(
       available.filter(item => !selectedIds.has(item.id)),
@@ -1116,7 +1229,6 @@ function generateDailyChallenge(date, excludedQuestionIds = []) {
   }
 
   const ordered = seededShuffle(selected, 'HUMANITY-ORDER-' + date);
-
   return {
     date,
     title: 'Atlas Daily',
@@ -1130,11 +1242,7 @@ function generateDailyChallenge(date, excludedQuestionIds = []) {
       prompt: item.prompt,
       note: item.note,
       source: item.source,
-      hints: item.answers
-        .slice()
-        .sort((a, b) => a.rarity - b.rarity)
-        .slice(0, 3)
-        .map(entry => entry.name),
+      hints: item.answers.slice().sort((a, b) => a.rarity - b.rarity).slice(0, 3).map(entry => entry.name),
       answers: item.answers.map(entry => ({
         ...entry,
         aliases: Array.isArray(entry.aliases) ? [...entry.aliases] : []
@@ -1292,6 +1400,7 @@ const WIKIDATA_EXACT_PROFILES = {
   'olympic-sports': { terms: ['olympic sport', 'sport at the olympic games', 'sport contested at the olympic games'] },
   'world-heritage-sites': { terms: ['world heritage site', 'unesco world heritage site', 'heritage site'] },
   'national-parks': { terms: ['national park', 'protected area'] },
+  'landlocked-countries': { terms: ['country', 'sovereign state'], requireSovereignCountry: true, requireLandlockedCountry: true },
   'world-landmarks': { terms: ['landmark', 'monument', 'tower', 'bridge', 'heritage site', 'statue', 'historic building', 'memorial'] }
 };
 
@@ -1372,7 +1481,24 @@ const WIKIDATA_REGION_COUNTRIES = {
   'middle east': ['bahrain', 'cyprus', 'iran', 'iraq', 'israel', 'jordan', 'kuwait', 'lebanon', 'oman', 'palestine', 'qatar', 'saudi arabia', 'syria', 'turkey', 'united arab emirates', 'yemen'],
   'southern africa': ['angola', 'botswana', 'eswatini', 'lesotho', 'malawi', 'mozambique', 'namibia', 'south africa', 'zambia', 'zimbabwe'],
   'west africa': ['benin', 'burkina faso', 'cabo verde', 'cote divoire', 'gambia', 'ghana', 'guinea', 'guinea bissau', 'liberia', 'mali', 'mauritania', 'niger', 'nigeria', 'senegal', 'sierra leone', 'togo'],
-  'east africa': ['burundi', 'comoros', 'djibouti', 'eritrea', 'ethiopia', 'kenya', 'madagascar', 'mauritius', 'mozambique', 'rwanda', 'seychelles', 'somalia', 'south sudan', 'sudan', 'tanzania', 'uganda']
+  'east africa': ['burundi', 'comoros', 'djibouti', 'eritrea', 'ethiopia', 'kenya', 'madagascar', 'mauritius', 'mozambique', 'rwanda', 'seychelles', 'somalia', 'south sudan', 'sudan', 'tanzania', 'uganda'],
+  'nordic': ['denmark', 'finland', 'iceland', 'norway', 'sweden'],
+  'baltic': ['estonia', 'latvia', 'lithuania'],
+  'benelux': ['belgium', 'netherlands', 'luxembourg'],
+  'balkans': ['albania', 'bosnia and herzegovina', 'bulgaria', 'croatia', 'greece', 'kosovo', 'montenegro', 'north macedonia', 'romania', 'serbia', 'slovenia'],
+  'caucasus': ['armenia', 'azerbaijan', 'georgia'],
+  'central asia': ['kazakhstan', 'kyrgyzstan', 'tajikistan', 'turkmenistan', 'uzbekistan'],
+  'south asia': ['afghanistan', 'bangladesh', 'bhutan', 'india', 'maldives', 'nepal', 'pakistan', 'sri lanka'],
+  'eastern europe': ['belarus', 'czechia', 'hungary', 'moldova', 'poland', 'romania', 'russia', 'slovakia', 'ukraine'],
+  'northern europe': ['denmark', 'estonia', 'finland', 'iceland', 'ireland', 'latvia', 'lithuania', 'norway', 'sweden', 'united kingdom'],
+  'western europe': ['austria', 'belgium', 'france', 'germany', 'liechtenstein', 'luxembourg', 'monaco', 'netherlands', 'switzerland'],
+  'southern europe': ['albania', 'andorra', 'bosnia and herzegovina', 'croatia', 'greece', 'italy', 'kosovo', 'malta', 'montenegro', 'north macedonia', 'portugal', 'san marino', 'serbia', 'slovenia', 'spain', 'vatican city'],
+  'north africa': ['algeria', 'egypt', 'libya', 'morocco', 'sudan', 'tunisia'],
+  'alpine region': ['austria', 'france', 'germany', 'italy', 'liechtenstein', 'monaco', 'slovenia', 'switzerland'],
+  'middle east': ['bahrain', 'cyprus', 'iran', 'iraq', 'israel', 'jordan', 'kuwait', 'lebanon', 'oman', 'palestine', 'qatar', 'saudi arabia', 'syria', 'turkey', 'united arab emirates', 'yemen'],
+  'indian ocean': ['comoros', 'madagascar', 'maldives', 'mauritius', 'reunion', 'seychelles', 'sri lanka'],
+  'pacific ocean': ['fiji', 'kiribati', 'marshall islands', 'micronesia', 'nauru', 'palau', 'papua new guinea', 'samoa', 'solomon islands', 'tonga', 'tuvalu', 'vanuatu', 'australia', 'new zealand'],
+  'arctic': ['canada', 'denmark', 'finland', 'iceland', 'norway', 'russia', 'sweden', 'united states']
 };
 
 const LANDLOCKED_COUNTRIES = new Set([
@@ -1386,13 +1512,54 @@ const LANDLOCKED_COUNTRIES = new Set([
   'turkmenistan', 'uganda', 'uzbekistan', 'vatican city', 'zambia', 'zimbabwe'
 ]);
 
+function inferTopicRegions(id) {
+  const rules = [
+    [/^(?:nordic|baltic|benelux|balkan|caucasus)/, key => ({ nordic:'nordic', baltic:'baltic', benelux:'benelux', balkan:'balkans', caucasus:'caucasus' })[key]],
+    [/^(?:central-asian|central-asia)/, () => 'central asia'],
+    [/^(?:south-asian|south-asia)/, () => 'south asia'],
+    [/^(?:southeast-asian|southeast-asia)/, () => 'southeast asia'],
+    [/^(?:east-asian|east-asia)/, () => 'east asia'],
+    [/^(?:middle-east|west-asian|west-asia)/, () => 'middle east'],
+    [/^(?:north-african|north-africa)/, () => 'north africa'],
+    [/^(?:west-african|west-africa)/, () => 'west africa'],
+    [/^(?:east-african|east-africa)/, () => 'east africa'],
+    [/^(?:southern-african|south-african|southern-africa)/, () => 'southern africa'],
+    [/^(?:northern-europe|northern-european)/, () => 'northern europe'],
+    [/^(?:western-europe|western-european)/, () => 'western europe'],
+    [/^(?:southern-europe|southern-european)/, () => 'southern europe'],
+    [/^(?:eastern-europe|eastern-european)/, () => 'eastern europe'],
+    [/^alpine/, () => 'alpine region'],
+    [/^indian-ocean/, () => 'indian ocean'],
+    [/^pacific/, () => 'pacific ocean'],
+    [/^atlantic/, () => 'atlantic ocean'],
+    [/^arctic/, () => 'arctic'],
+    [/^southern-ocean/, () => 'southern ocean'],
+    [/^(?:north-american|north-america)/, () => 'north america'],
+    [/^(?:south-american|south-america)/, () => 'south america'],
+    [/^(?:central-american|central-america)/, () => 'central america'],
+    [/^caribbean/, () => 'caribbean'],
+    [/^european/, () => 'europe'],
+    [/^african/, () => 'africa'],
+    [/^asian/, () => 'asia'],
+    [/^oceanian/, () => 'oceania']
+  ];
+  for (const [pattern, resolve] of rules) {
+    const match = id.match(pattern);
+    if (!match) continue;
+    const key = match[0].replace(/-$/, '');
+    const region = resolve(key);
+    if (region) return [region];
+  }
+  return [];
+}
+
 function wikidataExpectedTypes(question) {
   const id = String(question && (question.topicId || question.id) || '')
     .toLowerCase().replace(/^rush-/, '').replace(/-v\d+$/, '');
   if (!id) return null;
 
   const exactProfile = WIKIDATA_EXACT_PROFILES[id];
-  const regions = WIKIDATA_COUNTRY_REGIONS[id] || WIKIDATA_ANSWER_REGIONS[id] || [];
+  const regions = WIKIDATA_COUNTRY_REGIONS[id] || WIKIDATA_ANSWER_REGIONS[id] || inferTopicRegions(id);
   if (exactProfile) {
     return {
       ...exactProfile,
@@ -1492,6 +1659,7 @@ function wikidataCandidateMatches(question, candidate, rawAnswer) {
     // Generic "country" descriptions alone are deliberately not sufficient.
     const instanceTypes = wikidataClaimEntityIds(candidate.claims, 'P31');
     if (!instanceTypes.includes('Q3624078')) return false;
+    if (expected.requireLandlockedCountry && !LANDLOCKED_COUNTRIES.has(answerKey)) return false;
   } else if (!expected.terms.some(term => containsNormalisedPhrase(normalDescription, term))) {
     return false;
   }
@@ -1501,7 +1669,12 @@ function wikidataCandidateMatches(question, candidate, rawAnswer) {
   )) return false;
 
   if (expected.regions && expected.regions.length &&
-      !expected.regions.some(region => descriptionMatchesRegion(description, region))) {
+      !expected.regions.some(region => {
+        const members = WIKIDATA_REGION_COUNTRIES[region] || [];
+        const explicitlyListedCountry = expected.requireSovereignCountry &&
+          members.some(country => normaliseAnswer(country) === answerKey);
+        return explicitlyListedCountry || descriptionMatchesRegion(description, region);
+      })) {
     return false;
   }
 
@@ -1516,10 +1689,10 @@ function partyThemeMatches(item, theme) {
   const topicId = String(item.topicId || '').toLowerCase();
   if (!theme || theme === 'all') return true;
   if (theme === 'countries') return /countries/.test(topicId);
-  if (theme === 'cities') return /capital-cities|major-cities/.test(topicId);
-  if (theme === 'nature') return /world-rivers|mountains|islands|lakes|seas|deserts/.test(topicId);
-  if (theme === 'landmarks') return /world-landmarks/.test(topicId);
-  if (theme === 'culture') return /popular-dishes|popular-snacks|languages/.test(topicId);
+  if (theme === 'cities') return /capital|major-cit|cities/.test(topicId);
+  if (theme === 'nature') return /river|mountain|island|lake|sea|ocean|desert|waterfall|volcano|park/.test(topicId);
+  if (theme === 'landmarks') return /landmark|bridge|heritage/.test(topicId);
+  if (theme === 'culture') return /dish|snack|language|sport/.test(topicId);
   return true;
 }
 
@@ -1569,6 +1742,18 @@ function listQuestionBank() {
   }));
 }
 
+function listDailyQuestionBank() {
+  return DAILY_QUESTION_BANK.map(item => ({
+    id: item.id,
+    domain: item.domain,
+    category: item.category,
+    type: classifyDailyQuestion(item),
+    prompt: item.prompt,
+    answerCount: Array.isArray(item.answers) ? item.answers.length : 0,
+    source: item.source
+  }));
+}
+
 module.exports = {
   POINTS_BY_LEVEL,
   LEVEL_NAMES,
@@ -1583,6 +1768,7 @@ module.exports = {
   getQuestion,
   getPartyQuestion,
   listQuestionBank,
+  listDailyQuestionBank,
   listPartyQuestionBank,
   wikidataExpectedTypes,
   wikidataCandidateMatches,

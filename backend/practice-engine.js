@@ -6,10 +6,10 @@ const engine = require('./geography-engine');
 const PACKS = [
   { id:'world-mix', title:'World Mix', icon:'◎', description:'A broad expedition through countries, cities, nature and culture.', filter:()=>true },
   { id:'countries', title:'Countries & Regions', icon:'◉', description:'Explore countries from every continent and region.', filter:id=>/country|countries/.test(id) },
-  { id:'cities', title:'Cities & Capitals', icon:'⌂', description:'Capital cities and major urban centres around the world.', filter:id=>/capital|major-cit/.test(id) },
+  { id:'cities', title:'Cities & Capitals', icon:'⌂', description:'Capital cities and major urban centres around the world.', filter:id=>/capital|major-cit|cities/.test(id) },
   { id:'nature', title:'Nature & Earth', icon:'✧', description:'Rivers, mountains, islands, lakes, seas, deserts and more.', filter:id=>/river|mountain|island|lake|desert|sea|ocean|waterfall|volcano/.test(id) },
   { id:'landmarks', title:'Landmarks & Wonders', icon:'⌖', description:'Recognisable landmarks, remarkable bridges and natural wonders.', filter:id=>/landmark|bridge|waterfall|volcano/.test(id) },
-  { id:'culture', title:'World Culture', icon:'✦', description:'Discover dishes, snacks and languages from around the globe.', filter:id=>/dish|snack|language/.test(id) }
+  { id:'culture', title:'World Culture', icon:'✦', description:'Discover dishes, snacks and languages from around the globe.', filter:id=>/dish|snack|language|sport/.test(id) }
 ];
 
 const BANK = engine.listPartyQuestionBank();
