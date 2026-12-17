@@ -280,6 +280,20 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
     await guestPage.locator('#join-room-form button[type="submit"]').click();
     await guestPage.locator('#party-room:not([hidden])').waitFor({ state: 'visible', timeout: 25000 });
 
+    // Make the private-room browser test an actual 1v1: capacity two, instant manual start.
+    const privateSettings = hostPage.locator('#planet-private-settings');
+    await privateSettings.locator('summary').click();
+    await hostPage.locator('#private-capacity').selectOption('2');
+    await hostPage.locator('#private-countdown').selectOption('0');
+    await hostPage.locator('#private-auto-start').uncheck();
+    await hostPage.locator('#private-lobby-settings-form button[type="submit"]').click();
+    await hostPage.waitForFunction(() =>
+      document.querySelector('#private-settings-feedback')?.textContent.includes('Settings saved')
+    , null, { timeout: 10000 });
+    await hostPage.waitForFunction(() =>
+      document.querySelector('#lobby-seat-count')?.textContent.trim() === '2 / 2 PLAYERS'
+    , null, { timeout: 10000 });
+
     await hostPage.waitForFunction(() => {
       const button = document.querySelector('#room-start');
       return button && !button.disabled && !button.hidden;
