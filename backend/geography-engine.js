@@ -1692,7 +1692,7 @@ function partyThemeMatches(item, theme) {
   if (theme === 'cities') return /capital|major-cit|cities/.test(topicId);
   if (theme === 'nature') return /river|mountain|island|lake|sea|ocean|desert|waterfall|volcano|park/.test(topicId);
   if (theme === 'landmarks') return /landmark|bridge|heritage/.test(topicId);
-  if (theme === 'culture') return /dish|snack|language|sport/.test(topicId);
+  if (theme === 'culture') return /dish|snack|language/.test(topicId);
   return true;
 }
 
