@@ -22,22 +22,62 @@ test('daily challenge is deterministic for a UTC date', () => {
   assert.deepEqual(first.questions.map(question => question.id), second.questions.map(question => question.id));
 });
 
-test('Atlas Daily uses fresh regional questions across a rolling seven-edition window', () => {
+test('Atlas Daily uses fresh questions across a rolling 21-edition window', () => {
   const editions = [];
-
-  for (let day = 0; day < 16; day += 1) {
+  for (let day = 0; day < 42; day += 1) {
     const date = new Date(Date.UTC(2026, 10, day + 1)).toISOString().slice(0, 10);
-    const recentIds = new Set(editions.slice(-7).flat());
+    const recentIds = new Set(editions.slice(-21).flat());
     const challenge = engine.generateDailyChallenge(date, [...recentIds]);
     const ids = challenge.questions.map(question => question.id);
-
     assert.equal(ids.length, 7, 'every UTC edition must contain seven questions');
     assert.equal(new Set(ids).size, 7, 'a daily edition must not repeat a question');
-    assert.ok(
-      ids.every(id => !recentIds.has(id)),
-      'an edition must not reuse questions from the previous seven editions'
-    );
+    assert.ok(ids.every(id => !recentIds.has(id)), 'an edition must not reuse a topic from the previous 21 editions');
+    editions.push(ids);
   }
+});
+
+test('Atlas Daily question catalogue contains more than 200 distinct topics', () => {
+  const bank = engine.listDailyQuestionBank();
+  const ids = bank.map(question => question.id);
+  assert.ok(bank.length >= 200, 'the daily catalogue should contain at least 200 topics');
+  assert.equal(new Set(ids).size, ids.length, 'daily question ids must be unique');
+  assert.ok(bank.every(question => question.answerCount >= 3), 'every topic needs at least three reviewed answer candidates');
+  for (const id of ['nordic-countries','south-american-waterfalls','asian-bridges','oceanian-dishes','african-languages']) {
+    assert.ok(ids.includes(id), id + ' should be part of the Atlas Daily catalogue');
+  }
+});
+
+test('Wikidata region inference keeps expanded regional topics scoped', () => {
+  assert.deepEqual(engine.wikidataExpectedTypes({ id: 'nordic-countries' }).regions, ['nordic']);
+  assert.deepEqual(engine.wikidataExpectedTypes({ id: 'south-american-waterfalls' }).regions, ['south america']);
+  assert.deepEqual(engine.wikidataExpectedTypes({ id: 'north-african-cities' }).regions, ['north africa']);
+  const norway = {
+    label: 'Norway', match: { text: 'Norway' }, description: 'sovereign state in Northern Europe',
+    claims: { P31: [{ mainsnak: { datavalue: { value: { id: 'Q3624078' } } } }] }
+  };
+  const france = {
+    label: 'France', match: { text: 'France' }, description: 'sovereign state in Western Europe',
+    claims: { P31: [{ mainsnak: { datavalue: { value: { id: 'Q3624078' } } } }] }
+  };
+  assert.equal(engine.wikidataCandidateMatches({ id: 'nordic-countries' }, norway, 'Norway'), true);
+  assert.equal(engine.wikidataCandidateMatches({ id: 'nordic-countries' }, france, 'France'), false);
+  const gocta = { label: 'Gocta Falls', match: { text: 'Gocta Falls' }, description: 'waterfall in Peru' };
+  const niagara = { label: 'Niagara Falls', match: { text: 'Niagara Falls' }, description: 'waterfalls on the border of Canada and the United States' };
+  assert.equal(engine.wikidataCandidateMatches({ id: 'south-american-waterfalls' }, gocta, 'Gocta Falls'), true);
+  assert.equal(engine.wikidataCandidateMatches({ id: 'south-american-waterfalls' }, niagara, 'Niagara Falls'), false);
+});
+
+test('landlocked-country Wikidata answers must be sovereign and landlocked', () => {
+  const switzerland = {
+    label: 'Switzerland', match: { text: 'Switzerland' }, description: 'sovereign state in Europe',
+    claims: { P31: [{ mainsnak: { datavalue: { value: { id: 'Q3624078' } } } }] }
+  };
+  const france = {
+    label: 'France', match: { text: 'France' }, description: 'sovereign state in Europe',
+    claims: { P31: [{ mainsnak: { datavalue: { value: { id: 'Q3624078' } } } }] }
+  };
+  assert.equal(engine.wikidataCandidateMatches({ id: 'landlocked-countries' }, switzerland, 'Switzerland'), true);
+  assert.equal(engine.wikidataCandidateMatches({ id: 'landlocked-countries' }, france, 'France'), false);
 });
 
 test('Wikidata answer verification recognises all regional and open-ended question families', () => {
