@@ -289,7 +289,42 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
       return Boolean(details && !details.hidden && room && !room.hidden);
     }, null, { timeout: 15000 });
     await privateSettings.locator('summary').click();
-    await hostPage.locator('#private-capacity').waitFor({ state: 'visible', timeout: 5000 });
+    try {
+      await hostPage.waitForFunction(() => document.querySelector('#planet-private-settings')?.open === true,
+        null, { timeout: 5000 });
+      await hostPage.locator('#private-capacity').waitFor({ state: 'visible', timeout: 5000 });
+    } catch (error) {
+      const diagnostic = await hostPage.evaluate(() => {
+        const details = document.querySelector('#planet-private-settings');
+        const summary = details?.querySelector('summary');
+        const select = document.querySelector('#private-capacity');
+        const describe = node => {
+          if (!node) return null;
+          const style = getComputedStyle(node);
+          const rect = node.getBoundingClientRect();
+          return {
+            tag: node.tagName,
+            hidden: Boolean(node.hidden),
+            display: style.display,
+            visibility: style.visibility,
+            opacity: style.opacity,
+            pointerEvents: style.pointerEvents,
+            rect: { x:rect.x, y:rect.y, width:rect.width, height:rect.height },
+            parentHidden: node.parentElement ? Boolean(node.parentElement.hidden) : null,
+            parentDisplay: node.parentElement ? getComputedStyle(node.parentElement).display : null
+          };
+        };
+        return {
+          detailsOpen: details?.open ?? null,
+          details: describe(details),
+          summary: describe(summary),
+          select: describe(select)
+        };
+      });
+      throw new Error('Private lobby settings did not expand: ' + JSON.stringify({
+        cause: error.message, diagnostic, pageErrors
+      }));
+    }
 
     // Make the private-room browser test an actual 1v1: capacity two, instant manual start.
     await hostPage.locator('#private-capacity').selectOption('2');
