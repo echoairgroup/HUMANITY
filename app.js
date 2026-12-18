@@ -3007,7 +3007,7 @@
       if (button) loadRankings(button.dataset.period);
     });
     $$('[data-close-modal]').forEach(button => button.addEventListener('click', () => closeModal(button.dataset.closeModal)));
-    $('dialog.modal').forEach(dialog => {
+    $$('dialog.modal').forEach(dialog => {
       dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
       dialog.addEventListener('close', () => playSound('modal-close'));
     });
