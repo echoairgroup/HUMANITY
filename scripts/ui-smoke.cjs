@@ -786,8 +786,29 @@ async function main() {
     }
 
     // World Archive is a first-class navigation destination and reports its active state.
-    await page.waitForFunction(() => document.documentElement.dataset.humanityEventsReady === 'true',
-      null, { timeout: 10000 });
+    try {
+      await page.waitForFunction(() => document.documentElement.dataset.humanityEventsReady === 'true',
+        null, { timeout: 10000 });
+    } catch (error) {
+      const diagnostic = await page.evaluate(() => ({
+        readyState: document.readyState,
+        scripts: Array.from(document.scripts).map(script => ({
+          src: script.src,
+          loaded: script.readyState || 'module/defer execution state unavailable'
+        })),
+        appLoaded: Array.from(document.scripts).some(script => /(?:^|\/)app\.js(?:\?|$)/.test(script.src)),
+        accountExportExists: Boolean(document.getElementById('account-export')),
+        accountDeleteExists: Boolean(document.getElementById('account-delete-form')),
+        cookieControls: ['cookie-notice-essential','cookie-notice-accept','cookie-notice-details',
+          'footer-cookie-policy','footer-privacy-policy','footer-cookie-preferences','cookie-preferences-open']
+          .map(id => ({ id, exists: Boolean(document.getElementById(id)) })),
+        dialogCount: document.querySelectorAll('dialog.modal').length,
+        readyMarker: document.documentElement.dataset.humanityEventsReady || null
+      }));
+      throw new Error('HUMANITY event initialisation did not finish: ' + JSON.stringify({
+        cause: error.message, diagnostic, pageErrors
+      }));
+    }
     await page.locator('#atlas-archive-open').click();
     try {
       await page.waitForFunction(() => {
