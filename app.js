@@ -5,7 +5,7 @@
   const SOCKET_URL = 'wss://humanity-api-jyk5.onrender.com/api/party';
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-  const number = new Intl.NumberFormat('en-US');
+  const number = new Intl.NumberFormat(navigator.language || 'en-US');
   const soundBoostMigrationKey = 'humanity-sound-volume-boost-v1';
   if (localStorage.getItem(soundBoostMigrationKey) !== 'done') {
     const savedSoundVolumeValue = localStorage.getItem('humanity-sound-volume');
@@ -143,6 +143,54 @@
     }).catch(() => {});
   }
 
+  let globeRush3DLoadPromise = null;
+
+  function loadHumanityScript(src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-humanity-lazy-script="' + src + '"]');
+      if (existing) {
+        if (existing.dataset.loaded === 'true') return resolve();
+        existing.addEventListener('load', resolve, { once: true });
+        existing.addEventListener('error', () => reject(new Error('Could not load ' + src)), { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.dataset.humanityLazyScript = src;
+      script.addEventListener('load', () => {
+        script.dataset.loaded = 'true';
+        resolve();
+      }, { once: true });
+      script.addEventListener('error', () => {
+        script.remove();
+        reject(new Error('Could not load ' + src));
+      }, { once: true });
+      document.head.appendChild(script);
+    });
+  }
+
+  function ensureGlobeRush3D() {
+    if (window.HumanityGlobeRush3D) return Promise.resolve(window.HumanityGlobeRush3D);
+    if (globeRush3DLoadPromise) return globeRush3DLoadPromise;
+    globeRush3DLoadPromise = loadHumanityScript('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js')
+      .then(() => {
+        if (!window.THREE) throw new Error('Three.js did not initialise.');
+        return loadHumanityScript('./globe-rush-3d-runtime.js?v=6');
+      })
+      .then(() => window.HumanityGlobeRush3D || null)
+      .catch(error => {
+        console.warn('HUMANITY Globe Rush 3D is unavailable; using the lightweight globe fallback:', error.message);
+        window.HumanityGlobeRush3D = {
+          pass: function () {}, setHolder: function () {}, setPressure: function () {},
+          explode: function () {}, reset: function () {}, syncPlayers: function () {},
+          getDiagnostics: function () { return { fallback: true }; }
+        };
+        return window.HumanityGlobeRush3D;
+      });
+    return globeRush3DLoadPromise;
+  }
+
   function setView(view) {
     if (!['daily', 'party', 'rankings'].includes(view)) view = 'daily';
     const changedView = state.currentView !== view;
@@ -163,6 +211,7 @@
     document.body.classList.add('globe-rush-active');
     requestAnimationFrame(updateNavigationIndicator);
     if (view === 'party') {
+      ensureGlobeRush3D();
       loadOpenRooms(); loadPartyMiniRanking(); loadSeason(); loadOnlinePlayers();
       if (!state.onlineRefreshTimer) state.onlineRefreshTimer = window.setInterval(() => {
         if (!document.hidden) loadOnlinePlayers();
@@ -425,7 +474,7 @@
   function fmtDate(value) {
     const date = new Date(value + 'T00:00:00Z');
     return Number.isFinite(date.getTime())
-      ? new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(date)
+      ? new Intl.DateTimeFormat(navigator.language || 'en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(date)
       : value;
   }
   function setDailySection(id) {
@@ -1623,6 +1672,76 @@
     } catch (error) { $('#auth-feedback').textContent = error.message; }
     finally { $('#auth-submit').disabled = false; }
   }
+  async function exportAccountData() {
+    const button = $('#account-export');
+    const feedback = $('#account-data-feedback');
+    if (!state.token) {
+      if (feedback) feedback.textContent = 'Sign in again before exporting your data.';
+      return;
+    }
+    if (button) button.disabled = true;
+    if (feedback) feedback.textContent = 'Preparing your data export…';
+    try {
+      const result = await api('/account/export');
+      const payload = result.data || result;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'humanity-account-export-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      if (feedback) feedback.textContent = 'Your account export has been prepared.';
+    } catch (error) {
+      if (feedback) feedback.textContent = error.message || 'The export could not be prepared.';
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  function openAccountDeletion() {
+    if (!state.player || !state.token) return;
+    $('#account-delete-username').textContent = state.player.username;
+    $('#account-delete-confirmation').value = '';
+    $('#account-delete-feedback').textContent = '';
+    $('#account-delete-submit').disabled = false;
+    openModal('account-delete-modal');
+    $('#account-delete-confirmation').focus();
+  }
+
+  async function submitAccountDeletion(event) {
+    event.preventDefault();
+    const username = state.player && state.player.username;
+    const confirmation = $('#account-delete-confirmation').value.trim();
+    const feedback = $('#account-delete-feedback');
+    const button = $('#account-delete-submit');
+    if (!username || confirmation.toLocaleLowerCase() !== username.toLocaleLowerCase()) {
+      feedback.textContent = 'The username does not match. Your account has not been changed.';
+      return;
+    }
+    button.disabled = true;
+    feedback.textContent = 'Deleting your account and removing its personal details…';
+    try {
+      await api('/account/delete', { method: 'POST', body: { confirmation } });
+      state.token = '';
+      localStorage.removeItem('humanity-session-token');
+      localStorage.removeItem('humanity-guest-id');
+      localStorage.removeItem('humanity-analytics-id');
+      state.guestId = getGuestId();
+      sessionStorage.removeItem('humanity-room-code');
+      sessionStorage.removeItem('humanity-room-resume-token');
+      setAccountUI(null);
+      closeModal('account-delete-modal');
+      closeModal('account-modal');
+      toast('Your HUMANITY account has been deleted.');
+    } catch (error) {
+      feedback.textContent = error.message || 'Your account could not be deleted.';
+      button.disabled = false;
+    }
+  }
+
   async function signOut() {
     try { await api('/auth/logout', { method: 'POST', body: {} }); } catch (_) {}
     state.token = '';
@@ -2719,6 +2838,9 @@
     $('#google-signin').addEventListener('click', () => { location.href = API + '/auth/google'; });
     $('#discord-signin').addEventListener('click', () => { location.href = API + '/auth/discord'; });
     $('#signout').addEventListener('click', signOut);
+    $('#account-export').addEventListener('click', exportAccountData);
+    $('#account-delete-open').addEventListener('click', openAccountDeletion);
+    $('#account-delete-form').addEventListener('submit', submitAccountDeletion);
     $('#friends-open').addEventListener('click', () => { closeModal('account-modal'); openModal('friends-modal'); loadFriends(); });
     $('#friend-add-form').addEventListener('submit', addFriend);
     $('#friend-list').addEventListener('click', async event => {

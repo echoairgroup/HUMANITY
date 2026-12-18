@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08131d">
+  <meta name="description" content="Live HUMANITY service status. Check the game website, API, database and daily geography challenge.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://echoairgroup.github.io/HUMANITY/status.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HUMANITY">
+  <meta property="og:title" content="System Status | HUMANITY">
+  <meta property="og:description" content="Live status for HUMANITY games and services.">
+  <meta property="og:url" content="https://echoairgroup.github.io/HUMANITY/status.html">
+  <title>System Status | HUMANITY</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=DM+Sans:wght@400;500;600;700;800&amp;family=Press+Start+2P&amp;family=Space+Grotesk:wght@500;600;700&amp;family=VT323&amp;display=swap">
+  <link rel="stylesheet" href="./humanity-growth.css?v=1">
+  <link rel="stylesheet" href="./humanity-status.css?v=1">
+  <script src="./status.js?v=1" defer></script>
+</head>
+<body class="globe-rush-active">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="status-shell">
+    <header class="topbar status-header">
+      <a class="brand" href="./index.html" aria-label="HUMANITY home">
+        <span class="brand-symbol" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="16.8" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M3.5 20h33M20 3.2c5.1 4.7 7.6 10.3 7.6 16.8S25.1 32.1 20 36.8C14.9 32.1 12.4 26.5 12.4 20S14.9 7.9 20 3.2Z" stroke="currentColor" stroke-width="1.35"/>
+            <path d="M7.4 10.3c7.7 4.5 17.5 4.5 25.2 0M7.4 29.7c7.7-4.5 17.5-4.5 25.2 0" stroke="currentColor" stroke-width="1.2"/>
+          </svg>
+        </span>
+        <span class="brand-name">HUMANITY<span>.</span></span>
+      </a>
+      <nav class="main-nav growth-nav" aria-label="Main navigation">
+        <a class="nav-item" href="./index.html">Play</a>
+        <a class="nav-item" href="./atlas-daily.html">Atlas Daily</a>
+        <a class="nav-item" href="./globe-rush.html">Globe Rush</a>
+        <a class="nav-item active" href="./status.html" aria-current="page">System status</a>
+      </nav>
+      <div class="top-actions">
+        <a class="account-button growth-account-link" href="./index.html">Play HUMANITY</a>
+      </div>
+    </header>
+    <main id="main-content" tabindex="-1" class="status-main">
+      <section class="status-hero">
+        <span class="status-eyebrow">HUMANITY · SERVICE MONITOR</span>
+        <h1>System status<span>.</span></h1>
+        <p>Live checks for the website, game API, database and today's shared Atlas Daily edition.</p>
+        <div class="status-summary" id="status-summary" data-state="checking" role="status" aria-live="polite">
+          <span class="status-summary-dot" aria-hidden="true"></span>
+          <strong id="status-summary-text">Checking HUMANITY services…</strong>
+        </div>
+      </section>
+      <section class="status-grid" aria-label="Service health">
+        <article class="status-card" id="status-frontend" data-state="up">
+          <div class="status-card-top"><span class="status-label">WEBSITE</span><span class="status-indicator" aria-hidden="true"></span></div>
+          <h2>Game website</h2>
+          <p id="status-frontend-detail">This page is being served successfully.</p>
+          <span class="status-value">Online</span>
+        </article>
+        <article class="status-card" id="status-api" data-state="checking">
+          <div class="status-card-top"><span class="status-label">BACKEND</span><span class="status-indicator" aria-hidden="true"></span></div>
+          <h2>Game API</h2>
+          <p id="status-api-detail">Waiting for the health check…</p>
+          <span class="status-value" id="status-api-value">Checking</span>
+        </article>
+        <article class="status-card" id="status-database" data-state="checking">
+          <div class="status-card-top"><span class="status-label">STORAGE</span><span class="status-indicator" aria-hidden="true"></span></div>
+          <h2>Database</h2>
+          <p id="status-database-detail">Waiting for the database check…</p>
+          <span class="status-value" id="status-database-value">Checking</span>
+        </article>
+        <article class="status-card" id="status-daily" data-state="checking">
+          <div class="status-card-top"><span class="status-label">DAILY EDITION</span><span class="status-indicator" aria-hidden="true"></span></div>
+          <h2>Atlas Daily</h2>
+          <p id="status-daily-detail">Checking today's shared edition…</p>
+          <span class="status-value" id="status-daily-value">Checking</span>
+        </article>
+      </section>
+      <section class="status-meta">
+        <div><span>Rooms on this API instance</span><strong id="status-rooms">—</strong></div>
+        <div><span>Last checked</span><strong id="status-checked">Not checked yet</strong></div>
+        <button class="button button-outline" id="status-refresh" type="button">Refresh status</button>
+      </section>
+      <p class="status-footnote">Status checks run automatically while this page is open. An unavailable check does not necessarily mean every player is affected; retry to confirm a temporary connection issue.</p>
+      <div class="status-links"><a href="./privacy.html">Privacy information</a><a href="./about.html">About HUMANITY</a><a href="https://github.com/echoairgroup/HUMANITY/issues/new" target="_blank" rel="noopener noreferrer">Report a problem ↗</a></div>
+    </main>
+    <footer class="site-footer status-footer">
+      <a class="footer-brand" href="./index.html">HUMANITY<span>.</span></a>
+      <span>Curiosity looks good on everyone.</span>
+      <div class="footer-links">
+        <a href="./atlas-daily.html">Atlas Daily</a>
+        <a href="./globe-rush.html">Globe Rush</a>
+        <a href="./privacy.html">Privacy</a>
+        <a href="./status.html">System status</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

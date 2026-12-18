@@ -938,7 +938,7 @@ async function handleLogin(request, response) {
     return;
   }
   if (player.account_status !== 'active') {
-    sendError(response, 403, 'This HUMANITY account is currently suspended. Contact the site administrator for help.', 'account_suspended');
+    sendError(response, 403, 'This HUMANITY account is not active. Contact the site administrator if you believe this is an error.', 'account_inactive');
     return;
   }
   const token = await createSession(player.id);
@@ -1524,6 +1524,135 @@ async function handleAPI(request, response, url, party) {
     sendJSON(response, 200, { ok: true, player: publicUser(user, await isAdmin(user)) });
     return true;
   }
+  if (request.method === 'GET' && url.pathname === '/api/account/export') {
+    const user = await optionalUser(request);
+    if (!user) {
+      sendError(response, 401, 'Sign in to export your HUMANITY account data.', 'not_signed_in');
+      return true;
+    }
+    const [profile, dailyRuns, dailyAnswers, multiplayerResults, practiceRuns, friendships] = await Promise.all([
+      pool.query(
+        'SELECT id, username, email, avatar_url, country_code, xp, level, daily_streak, best_streak, party_rating, party_streak_days, role, selected_avatar, avatar_locked, account_status, google_sub IS NOT NULL AS google_connected, discord_id IS NOT NULL AS discord_connected, created_at, updated_at FROM humanity_players WHERE id = $1 LIMIT 1',
+        [user.id]
+      ),
+      pool.query(
+        'SELECT r.id, c.challenge_date, r.status, r.current_question, r.provisional_score, r.final_score, r.hint_used, r.started_at, r.completed_at FROM humanity_daily_runs r JOIN humanity_daily_challenges c ON c.id = r.challenge_id WHERE r.player_id = $1 ORDER BY c.challenge_date DESC',
+        [user.id]
+      ),
+      pool.query(
+        'SELECT a.run_id, a.question_id, a.question_slot, a.answer_text, a.is_correct, a.provisional_points, a.final_points, a.created_at FROM humanity_daily_run_answers a JOIN humanity_daily_runs r ON r.id = a.run_id WHERE r.player_id = $1 ORDER BY a.created_at DESC',
+        [user.id]
+      ),
+      pool.query(
+        'SELECT m.id AS match_id, m.mode, m.variant, m.category_label, m.player_count, m.started_at, m.finished_at, p.rank, p.score, p.hearts_left, p.rating_before, p.rating_after, p.xp_earned, p.won FROM humanity_party_match_players p JOIN humanity_party_matches m ON m.id = p.match_id WHERE p.player_id = $1 ORDER BY m.finished_at DESC',
+        [user.id]
+      ),
+      pool.query(
+        'SELECT id, pack_id, current_question, questions_played, score, answers, status, created_at, finished_at FROM humanity_practice_runs WHERE player_id = $1 ORDER BY created_at DESC',
+        [user.id]
+      ),
+      pool.query(
+        'SELECT p.username, f.status, f.created_at, CASE WHEN f.requester_id = $1 THEN \'sent\' ELSE \'received\' END AS direction FROM humanity_friendships f JOIN humanity_players p ON p.id = CASE WHEN f.requester_id = $1 THEN f.addressee_id ELSE f.requester_id END WHERE f.requester_id = $1 OR f.addressee_id = $1 ORDER BY f.created_at DESC',
+        [user.id]
+      )
+    ]);
+    sendJSON(response, 200, {
+      ok: true,
+      data: {
+        format: 'HUMANITY account export',
+        version: 1,
+        generatedAt: new Date().toISOString(),
+        account: profile.rows[0] || null,
+        atlasDailyRuns: dailyRuns.rows,
+        atlasDailyAnswers: dailyAnswers.rows,
+        globeRushResults: multiplayerResults.rows,
+        practiceRuns: practiceRuns.rows,
+        friends: friendships.rows
+      }
+    });
+    return true;
+  }
+
+  if (request.method === 'POST' && url.pathname === '/api/account/delete') {
+    const user = await optionalUser(request);
+    if (!user) {
+      sendError(response, 401, 'Sign in to delete your HUMANITY account.', 'not_signed_in');
+      return true;
+    }
+    const body = await readJSON(request);
+    const confirmation = String(body.confirmation || '').trim();
+    if (!confirmation || confirmation.toLocaleLowerCase() !== String(user.username || '').toLocaleLowerCase()) {
+      sendError(response, 400, 'Enter your exact username to confirm account deletion.', 'confirmation_mismatch');
+      return true;
+    }
+    if (party && typeof party.isPlayerInActiveRoom === 'function' && party.isPlayerInActiveRoom(user.id)) {
+      sendError(response, 409, 'Leave your active Globe Rush room before deleting your account.', 'active_match');
+      return true;
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const locked = await client.query(
+        'SELECT id, username, account_status FROM humanity_players WHERE id = $1 FOR UPDATE',
+        [user.id]
+      );
+      const account = locked.rows[0];
+      if (!account || account.account_status !== 'active') {
+        await client.query('ROLLBACK');
+        sendError(response, 409, 'This account is no longer active.', 'account_unavailable');
+        return true;
+      }
+      const anonymousUsername = 'deleted-' + crypto.randomBytes(8).toString('hex');
+      await client.query('DELETE FROM humanity_friendships WHERE requester_id = $1 OR addressee_id = $1', [user.id]);
+      await client.query('DELETE FROM humanity_sessions WHERE player_id = $1', [user.id]);
+      await client.query(
+        'UPDATE humanity_daily_run_answers a SET identity_key = \'deleted:\' || a.run_id, answer_text = NULL, answer_key = NULL FROM humanity_daily_runs r WHERE a.run_id = r.id AND r.player_id = $1',
+        [user.id]
+      );
+      await client.query(
+        'UPDATE humanity_daily_runs SET player_id = NULL, guest_id = NULL, identity_key = \'deleted:\' || id WHERE player_id = $1',
+        [user.id]
+      );
+      await client.query(
+        'UPDATE humanity_practice_runs SET player_id = NULL, identity_key = \'deleted:\' || id, answers = \'[]\'::jsonb WHERE player_id = $1',
+        [user.id]
+      );
+      await client.query(
+        'UPDATE humanity_party_match_players SET player_id = NULL, guest_name = \'Former explorer\', player_key = \'deleted:\' || md5(match_id || \':\' || player_key) WHERE player_id = $1',
+        [user.id]
+      );
+      await client.query(
+        'UPDATE humanity_party_matches SET winner_player_id = NULL WHERE winner_player_id = $1',
+        [user.id]
+      );
+      await client.query(
+        'UPDATE humanity_admin_audit SET actor_id = CASE WHEN actor_id = $1 THEN NULL ELSE actor_id END, actor_username = CASE WHEN actor_id = $1 THEN $2 ELSE actor_username END, target_id = CASE WHEN target_id = $1 THEN NULL ELSE target_id END, target_username = CASE WHEN target_id = $1 THEN $2 ELSE target_username END, details = jsonb_build_object() WHERE actor_id = $1 OR target_id = $1',
+        [user.id, 'Former explorer']
+      );
+      await client.query(
+        'UPDATE humanity_approved_answers SET approved_by = NULL WHERE approved_by = $1',
+        [account.username]
+      );
+      await client.query(
+        'UPDATE humanity_players SET username = $2, email = NULL, password_salt = NULL, password_hash = NULL, google_sub = NULL, discord_id = NULL, avatar_url = NULL, country_code = NULL, xp = 0, level = 1, daily_streak = 0, best_streak = 0, last_daily_date = NULL, party_rating = 1000, party_season_id = NULL, party_streak_days = 0, party_streak_date = NULL, role = \'member\', selected_avatar = \'mercury\', avatar_locked = FALSE, account_status = \'deleted\', suspension_reason = NULL, admin_note = NULL, updated_at = NOW() WHERE id = $1',
+        [user.id, anonymousUsername]
+      );
+      await client.query('COMMIT');
+      sendJSON(response, 200, {
+        ok: true,
+        deleted: true,
+        retainedData: 'Completed match records and aggregate scores may remain in anonymised form.'
+      });
+      return true;
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   const oauth = url.pathname.match(/^\/api\/auth\/(google|discord)(?:\/callback)?$/);
   if (oauth && request.method === 'GET') {
     const provider = oauth[1];

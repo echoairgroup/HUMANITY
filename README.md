@@ -5,6 +5,8 @@ HUMANITY is a geography game platform with two core games:
 - **Atlas Daily** — seven shared questions each UTC day, 25 seconds per question, one uninterrupted official attempt, optional hint, approved multilingual answer aliases, Discovery Levels and a global daily ranking.
 - **Globe Rush** — live multiplayer geography rounds. Players pass the Atlas Orb by submitting a valid unused answer before the shared fuse expires. Includes Classic, Team Rush (two teams), Survival (rising difficulty and shorter fuses), Quick Play, Ranked, private rooms and quarterly seasons.
 - **Explorer Profiles** — account XP and levels, playtime, Atlas Daily and Globe Rush results, achievements, daily streaks and unlockable planet avatars.
+- **Account privacy controls** — signed-in players can export stored account/gameplay data or delete their account. Deletion removes sign-in identifiers and personal profile data while historical results may remain anonymised.
+- **Public service status** — `/status.html` reports live API, database and daily-edition checks; `/privacy.html` explains current data controls.
 
 The website is a static GitHub Pages frontend. The API and live WebSocket rooms run on Render with Neon PostgreSQL.
 
@@ -15,6 +17,16 @@ All globe illustrations use actual country polygon geometry from Natural Earth r
 ```text
 /
   index.html
+  atlas-daily.html
+  globe-rush.html
+  about.html
+  status.html
+  privacy.html
+  404.html
+  humanity-app.css
+  humanity-growth.css
+  humanity-status.css
+  status.js
   styles.css
   app.js
   favicon.svg
@@ -76,7 +88,7 @@ npm install
 DATABASE_URL="postgresql://..." npm start
 ```
 
-The static frontend can be served from the repository root with any static file server. The default frontend API URL is the existing Render service:
+The static frontend can be served from the repository root with any static file server. The homepage's fifteen ordered stylesheets are bundled into one application stylesheet to reduce render-blocking requests while preserving the original cascade. The Globe Rush Three.js runtime is loaded only when a visitor opens Globe Rush; Atlas Daily does not download the optional multiplayer 3D runtime during its first page load. The default frontend API URL is the existing Render service:
 
 `https://humanity-api-jyk5.onrender.com/api`
 
@@ -128,6 +140,8 @@ Optional OAuth variables:
 
 Google and Discord OAuth are unavailable until their client credentials and callback URLs are configured in their respective developer consoles and added to Render.
 
+The public interface is currently English. Do not advertise additional interface languages until every public page, gameplay message and account flow has been translated and reviewed. A dedicated private privacy contact channel must also be configured before a broad international launch.
+
 On startup, the API runs the additive statements in `schema-geography.sql`. It creates HUMANITY game tables and adds the season-rating column if needed; it does not drop or rewrite the existing legacy cache tables.
 
 ## GitHub Pages
@@ -149,6 +163,18 @@ The seed catalogue contains more than 200 distinct topics, including regional co
 Answer matching is Unicode-aware and accepts curated aliases, common international country-name variants and conservative spelling corrections. When a submitted name is not already in the approved bank, the server can check Wikidata for an exact entity label or alias, then validate the entity type and (where applicable) its geographic region before auto-approving it. Landlocked-country questions additionally require the candidate to be on the landlocked-country list. Unverified or ambiguous suggestions are sent to the Admin review queue rather than silently receiving ranked points. Approved answers are persisted in the existing Neon answer table and become available to future sessions.
 
 The daily engine assembles a new shared combination from the expanded catalogue and keeps a 21-edition no-repeat window. Wikidata-backed verification adds valid, previously unlisted entities over time, but no finite dataset can honestly guarantee every historical name, local spelling, disputed boundary or regional food term. The review queue remains available for suggestions that cannot be confidently verified.
+
+## International launch readiness
+
+The public interface is currently English only. The country-name reference accepts multiple language labels, but that is not the same as a fully translated interface. Do not advertise additional interface languages until public pages, gameplay feedback, account flows, privacy information and moderation messages have been translated and reviewed.
+
+The public `/status.html` page checks the active API instance, its database connection and the current seven-question Atlas Daily edition. It does not claim to monitor every network route or every multiplayer socket.
+
+The public `/privacy.html` page explains the current data controls. Signed-in players can export stored account/gameplay data or request account deletion from the profile. Deletion removes sign-in identifiers and personal profile fields, clears friend connections and anonymises retained historical match records. Historical score rows may remain to preserve completed matches.
+
+Before a broad international launch, configure a dedicated private privacy contact channel and obtain a jurisdiction-specific privacy review. Google and Discord sign-in also require valid provider credentials and callback URLs in the Render environment.
+
+Globe Rush active rooms currently live in a process-local server map. Keep the game API on a single active instance until a shared room-state and cross-instance messaging adapter is implemented and tested. A multi-instance horizontal scale-out is not supported by the current room architecture.
 
 ## Important release notes
 

@@ -143,7 +143,17 @@ async function checkHttpSurface() {
 
   const rooms = await getJson('/party/rooms');
   assert.ok(Array.isArray(rooms.rooms), 'Globe Rush should return its public room list');
-  console.log('PASS: API health, Neon query, public configuration, Atlas Daily edition and room-list route.');
+
+  const exportResponse = await fetch(API_ROOT + '/account/export', { cache: 'no-store' });
+  assert.equal(exportResponse.status, 401, 'Account export must require an authenticated session.');
+  const deleteResponse = await fetch(API_ROOT + '/account/delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ confirmation: 'not-an-account' }),
+    cache: 'no-store'
+  });
+  assert.equal(deleteResponse.status, 401, 'Account deletion must require an authenticated session.');
+  console.log('PASS: API health, Neon query, configuration, Atlas Daily, room list and privacy-route access controls.');
 }
 
 async function checkLivePartyRound() {

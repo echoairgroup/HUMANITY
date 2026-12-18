@@ -1,0 +1,119 @@
+.status-shell {
+  width: min(1180px, calc(100% - 40px));
+  margin: 0 auto;
+}
+.status-header { position: relative; }
+.status-main {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: clamp(42px, 7vw, 82px) 0 50px;
+}
+.status-hero { max-width: 760px; margin-bottom: 32px; }
+.status-eyebrow {
+  display: inline-block;
+  color: #a7c7d2;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .18em;
+}
+.status-hero h1 {
+  margin: 14px 0 12px;
+  color: #f1f6f7;
+  font-size: clamp(42px, 7vw, 72px);
+  font-weight: 760;
+  letter-spacing: -.055em;
+  line-height: .98;
+}
+.status-hero h1 span { color: #b8e77f; }
+.status-hero > p {
+  max-width: 610px;
+  margin: 0;
+  color: #a8bdc7;
+  font-size: clamp(15px, 2vw, 18px);
+  line-height: 1.7;
+}
+.status-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 26px;
+  padding: 11px 15px;
+  border: 1px solid rgba(146, 180, 191, .24);
+  border-radius: 999px;
+  color: #dce8e9;
+  background: rgba(12, 31, 44, .75);
+  font-size: 13px;
+}
+.status-summary-dot,
+.status-indicator {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: #e6bf6c;
+  box-shadow: 0 0 0 4px rgba(230, 191, 108, .12);
+}
+.status-summary[data-state="up"] .status-summary-dot,
+.status-card[data-state="up"] .status-indicator {
+  background: #a7df83;
+  box-shadow: 0 0 0 4px rgba(167, 223, 131, .13);
+}
+.status-summary[data-state="down"] .status-summary-dot,
+.status-card[data-state="down"] .status-indicator {
+  background: #ee817c;
+  box-shadow: 0 0 0 4px rgba(238, 129, 124, .13);
+}
+.status-summary[data-state="degraded"] .status-summary-dot,
+.status-card[data-state="degraded"] .status-indicator {
+  background: #e6bf6c;
+  box-shadow: 0 0 0 4px rgba(230, 191, 108, .13);
+}
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.status-card {
+  min-height: 184px;
+  padding: 22px;
+  border: 1px solid rgba(150, 182, 193, .19);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(19, 40, 54, .9), rgba(10, 25, 37, .88));
+}
+.status-card-top { display: flex; align-items: center; justify-content: space-between; }
+.status-label { color: #819ba8; font-size: 10px; font-weight: 760; letter-spacing: .16em; }
+.status-card h2 { margin: 22px 0 6px; color: #edf4f5; font-size: 20px; letter-spacing: -.02em; }
+.status-card p { min-height: 42px; margin: 0; color: #a7bac3; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.status-value { display: inline-block; margin-top: 14px; color: #b9e58e; font-size: 12px; font-weight: 750; letter-spacing: .04em; }
+.status-card[data-state="down"] .status-value { color: #ffaaa3; }
+.status-card[data-state="degraded"] .status-value,
+.status-card[data-state="unknown"] .status-value { color: #e6c982; }
+.status-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 18px;
+  padding: 18px 20px;
+  border: 1px solid rgba(150, 182, 193, .17);
+  border-radius: 12px;
+  background: rgba(7, 18, 28, .54);
+}
+.status-meta > div { display: grid; gap: 5px; }
+.status-meta > div span { color: #819ba8; font-size: 11px; }
+.status-meta > div strong { color: #e8f0f1; font-size: 14px; }
+.status-meta button { margin-left: auto; }
+.status-footnote { max-width: 760px; margin: 18px 0 0; color: #8299a5; font-size: 12px; line-height: 1.65; }
+.status-links { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 24px; }
+.status-links a { color: #b9d1da; font-size: 13px; text-decoration: underline; text-decoration-color: rgba(185, 209, 218, .35); text-underline-offset: 3px; }
+.status-links a:hover { color: #d8ecf1; }
+.status-footer { margin-top: 30px; }
+@media (max-width: 640px) {
+  .status-shell { width: calc(100% - 24px); }
+  .status-main { padding-top: 36px; }
+  .status-grid { grid-template-columns: 1fr; }
+  .status-card { min-height: 160px; }
+  .status-meta { align-items: stretch; gap: 16px; }
+  .status-meta button { width: 100%; margin-left: 0; }
+}

@@ -1,39 +1,30 @@
 'use strict';
 
-const CACHE_NAME = 'humanity-universe-v46';
+const CACHE_NAME = 'humanity-universe-v51';
 const SHELL = [
   './',
   './index.html',
   './atlas-daily.html',
   './globe-rush.html',
   './about.html',
+  './status.html',
+  './privacy.html',
+  './humanity-status.css',
+  './status.js',
   './styles.css',
-  './humanity-unified-ui.css?v=2',
+  './humanity-app.css?v=1',
+  './humanity-growth.css?v=1',
   './humanity-finish.css?v=1',
-  './humanity-experience.css?v=1',
-  './upgrades.css',
-  './globe-rush-space.css?v=2',
-  './globe-rush-3d.css?v=1',
-  './globe-rush-experience.css?v=1',
-  './globe-rush-party.css?v=2',
-  './humanity-motion-polish.css?v=1',
-  './humanity-layout-guard.css?v=2',
-  './humanity-atlas-polish.css?v=2',
-  './humanity-layout-fixes.css?v=3',
+  './humanity-experience.css?v=2',
   './app.js',
   './globe-rush-lobby.js?v=1',
-  './globe.js?v=3',
-  './globe-rush-3d-runtime.js?v=5',
-  './humanity-3d-depth.css?v=3',
-  './globe-rush-lobby.css?v=2',
+  './globe.js?v=4',
   './planet-surface-noise.svg',
-  './world-countries.geojson',
   './favicon.svg',
   './manifest.webmanifest',
   './admin.html',
   './admin.css?v=3',
   './humanity-admin-unified.css?v=2',
-  './growth-pages.css?v=3',
   './admin.js?v=3'
 ];
 
