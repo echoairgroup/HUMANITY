@@ -4,6 +4,7 @@
   const WORLD_DATA_URL = './world-countries.geojson';
   const SVG_NS = 'http://www.w3.org/2000/svg';
   let worldDataPromise = null;
+  let projectionPromise = null;
   let globeIndex = 0;
 
   function loadWorldData() {
@@ -30,6 +31,67 @@
         });
     }
     return worldDataPromise;
+  }
+
+  function loadProjectionLibrary() {
+    if (window.d3 && typeof window.d3.geoOrthographic === 'function') {
+      return Promise.resolve(window.d3);
+    }
+    if (projectionPromise) return projectionPromise;
+
+    projectionPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js';
+      script.async = true;
+      script.onload = () => {
+        if (window.d3 && typeof window.d3.geoOrthographic === 'function') resolve(window.d3);
+        else reject(new Error('The geographic projection library did not initialise.'));
+      };
+      script.onerror = () => reject(new Error('The geographic projection library could not be downloaded.'));
+      document.head.appendChild(script);
+    }).catch(error => {
+      projectionPromise = null;
+      throw error;
+    });
+
+    return projectionPromise;
+  }
+
+  async function renderVisibleGlobes(containers) {
+    const pending = containers.filter(container =>
+      container && container.isConnected &&
+      container.dataset.globeReady !== 'true' &&
+      container.dataset.globeLoading !== 'true'
+    );
+    if (!pending.length) return;
+    pending.forEach(container => { container.dataset.globeLoading = 'true'; });
+
+    try {
+      const [, collection] = await Promise.all([loadProjectionLibrary(), loadWorldData()]);
+      pending.forEach(container => {
+        if (!container.isConnected) return;
+        try {
+          globeIndex += 1;
+          renderEarth(container, collection, globeIndex);
+        } catch (error) {
+          container.dataset.globeError = 'true';
+          container.textContent = 'Earth map unavailable';
+          console.error('HUMANITY could not render an Earth globe:', error);
+        } finally {
+          delete container.dataset.globeLoading;
+        }
+      });
+      if (document.querySelector('[data-globe-ready="true"]')) {
+        document.documentElement.dataset.earthGlobesReady = 'true';
+      }
+    } catch (error) {
+      pending.forEach(container => {
+        container.dataset.globeError = 'true';
+        delete container.dataset.globeLoading;
+        container.textContent = 'Earth map unavailable';
+      });
+      console.error('HUMANITY could not load the real Earth map:', error);
+    }
   }
 
   function svgElement(name, attributes) {
@@ -143,24 +205,25 @@
     container.setAttribute('aria-label', 'Earth globe with real country borders and coastlines');
   }
 
-  async function initialise() {
+  function initialise() {
     const globes = Array.from(document.querySelectorAll('[data-earth-globe]'));
     if (!globes.length) return;
 
-    try {
-      const collection = await loadWorldData();
-      globes.forEach(container => {
-        globeIndex += 1;
-        renderEarth(container, collection, globeIndex);
-      });
-      document.documentElement.dataset.earthGlobesReady = 'true';
-    } catch (error) {
-      globes.forEach(container => {
-        container.dataset.globeError = 'true';
-        container.textContent = 'Earth map unavailable';
-      });
-      console.error('HUMANITY could not render the real Earth map:', error);
+    if (!('IntersectionObserver' in window)) {
+      renderVisibleGlobes(globes);
+      return;
     }
+
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries
+        .filter(entry => entry.isIntersecting)
+        .map(entry => entry.target);
+      if (!visible.length) return;
+      visible.forEach(container => observer.unobserve(container));
+      renderVisibleGlobes(visible);
+    }, { rootMargin: '320px 0px', threshold: 0.01 });
+
+    globes.forEach(container => observer.observe(container));
   }
 
   if (document.readyState === 'loading') {

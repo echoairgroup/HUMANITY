@@ -656,15 +656,18 @@ async function checkPublicGuidePages(browser, pageErrors) {
       });
       assert.ok(response && response.ok(), path + ' should load successfully.');
       await page.locator('.growth-header').waitFor({ state: 'visible', timeout: 15000 });
-      await page.waitForFunction(() => Boolean(document.querySelector('link[href*="humanity-unified-ui.css"]')?.sheet), null, { timeout: 10000 });
-      assert.ok(await page.locator('link[href*="humanity-unified-ui.css"]').evaluate(link => Boolean(link.sheet)),
-        path + ' should load the shared HUMANITY stylesheet.');
+      await page.waitForFunction(() => Boolean(document.querySelector('link[href*="humanity-growth.css"]')?.sheet),
+        null, { timeout: 15000 });
+      assert.ok(await page.locator('link[href*="humanity-growth.css"]').evaluate(link => Boolean(link.sheet)),
+        path + ' should load the combined HUMANITY guide stylesheet.');
+      const growthCssResponse = await fetch(new URL('humanity-growth.css?v=1', SITE_URL));
+      assert.ok(growthCssResponse.ok, path + ' should serve the combined guide stylesheet.');
+      const growthCss = await growthCssResponse.text();
+      for (const selector of ['.growth-header', '.growth-section', '.skip-link:focus', '.account-data-actions']) {
+        assert.ok(growthCss.includes(selector), path + ' guide stylesheet should include ' + selector + '.');
+      }
       await page.waitForFunction(() => document.documentElement.dataset.earthGlobesReady === 'true',
         null, { timeout: 20000 });
-      assert.ok(await page.locator('link[href*="humanity-finish.css"]').evaluate(link => Boolean(link.sheet)),
-        path + ' should load the HUMANITY visual finish stylesheet.');
-      assert.ok(await page.locator('link[href*="humanity-experience.css"]').evaluate(link => Boolean(link.sheet)),
-        path + ' should load the final HUMANITY experience stylesheet.');
       assert.equal(await page.locator('.skip-link[href="#main-content"]').count(), 1,
         path + ' should provide a keyboard-accessible skip link.');
       assert.equal(await page.locator('#main-content[tabindex="-1"]').count(), 1,
@@ -733,23 +736,33 @@ async function main() {
     await dismissCookieNotice(page);
     await page.locator('#daily-start').waitFor({ state: 'attached', timeout: 30000 });
     await sleep(1500);
-    await page.waitForFunction(() => Boolean(document.querySelector('link[href*="humanity-unified-ui.css"]')?.sheet), null, { timeout: 10000 });
-    assert.ok(await page.locator('link[href*="humanity-unified-ui.css"]').evaluate(link => Boolean(link.sheet)),
-      'The unified HUMANITY stylesheet must load on the main game page.');
+    await page.waitForFunction(() => Boolean(document.querySelector('link[href*="humanity-app.css"]')?.sheet),
+      null, { timeout: 15000 });
+    assert.ok(await page.locator('link[href*="humanity-app.css"]').evaluate(link => Boolean(link.sheet)),
+      'The combined HUMANITY application stylesheet must load on the main game page.');
+    const appCssResponse = await fetch(new URL('humanity-app.css?v=1', SITE_URL));
+    assert.ok(appCssResponse.ok, 'The combined application stylesheet should be publicly available.');
+    const appCss = await appCssResponse.text();
+    for (const selector of ['.daily-panel', '#view-party', '#view-daily .atlas-space-backdrop',
+      '.growth-planet svg', '.skip-link:focus', '#view-daily .daily-sidebar', '.account-data-actions']) {
+      assert.ok(appCss.includes(selector), 'The combined application stylesheet must include ' + selector + '.');
+    }
     await page.waitForFunction(() => document.documentElement.dataset.earthGlobesReady === 'true',
       null, { timeout: 20000 });
-    assert.ok(await page.locator('link[href*="humanity-finish.css"]').evaluate(link => Boolean(link.sheet)),
-      'The HUMANITY visual finish stylesheet must load on the main game page.');
-    await page.waitForFunction(() => Boolean(document.querySelector('link[href*="humanity-experience.css"]')?.sheet),
-      null, { timeout: 10000 });
-    assert.ok(await page.locator('link[href*="humanity-experience.css"]').evaluate(link => Boolean(link.sheet)),
-      'The final HUMANITY experience stylesheet must load on the main game page.');
+    assert.equal(await page.evaluate(() => Boolean(window.THREE)), false,
+      'The heavy Three.js runtime must not load before the visitor opens Globe Rush.');
     assert.equal(await page.locator('.skip-link[href="#main-content"]').count(), 1,
       'The homepage must expose a skip link before normal navigation.');
     await page.locator('.skip-link').focus();
+    await page.waitForFunction(() => {
+      const link = document.querySelector('.skip-link');
+      if (!link || !link.matches(':focus')) return false;
+      const box = link.getBoundingClientRect();
+      return box.y >= 0 && box.y < 30;
+    }, null, { timeout: 3000 });
     const skipLinkBox = await page.locator('.skip-link').boundingBox();
     assert.ok(skipLinkBox && skipLinkBox.y >= 0 && skipLinkBox.y < 30,
-      'The skip link must become visible when keyboard-focused.');
+      'The skip link must become visible after its focus transition.');
     await page.locator('.skip-link').blur();
     assert.equal(await page.locator('#main-content[tabindex="-1"]').count(), 1,
       'The homepage must expose a focusable main content target.');
@@ -798,11 +811,17 @@ async function main() {
     await page.locator('#account-modal[open]').waitFor({ state: 'visible', timeout: 10000 });
     assert.equal(await page.locator('#account-signed-out').isVisible(), true,
       'A fresh visitor should see the sign-in/create-account panel');
+    assert.equal(await page.locator('#account-export').count(), 1,
+      'Signed-in users should have an account data export control.');
+    assert.equal(await page.locator('#account-delete-open').count(), 1,
+      'Signed-in users should have a self-service account deletion control.');
     await page.locator('#account-modal .modal-close').click();
 
     // Globe Rush selectors are interactive and each mode remains selectable.
     await page.locator('[data-view="party"]').first().click();
     await page.locator('#view-party:not([hidden])').waitFor({ state: 'visible', timeout: 10000 });
+    await page.waitForFunction(() => Boolean(window.HumanityGlobeRush3D &&
+      typeof window.HumanityGlobeRush3D.getDiagnostics === 'function'), null, { timeout: 30000 });
     await page.locator('#quick-variant').selectOption('team-rush');
     await page.locator('#quick-variant').selectOption('survival');
     await page.locator('#quick-variant').selectOption('classic');
@@ -854,6 +873,27 @@ async function main() {
 
     await checkAtlasResumeAndCompletedLock(browser, pageErrors);
     await checkPublicGuidePages(browser, pageErrors);
+    const notFoundResponse = await page.goto(SITE_URL + 'humanity-smoke-route-that-does-not-exist', {
+      waitUntil: 'domcontentloaded', timeout: 30000
+    });
+    assert.ok(notFoundResponse && notFoundResponse.status() === 404,
+      'Unknown public routes should return the branded HTTP 404 page.');
+    assert.ok(/isn't on the map/i.test(await page.locator('h1').textContent()),
+      'Unknown public routes should display the HUMANITY 404 heading.');
+    const statusResponse = await page.goto(SITE_URL + 'status.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    assert.ok(statusResponse && statusResponse.ok(), 'The public system status page should load.');
+    await page.waitForFunction(() => document.querySelector('#status-api')?.dataset.state === 'up', null, { timeout: 20000 });
+    assert.ok(await page.locator('#status-database').count() === 1, 'The status page should report database health.');
+    assert.ok(await page.locator('link[href*="humanity-growth.css"]').evaluate(link => Boolean(link.sheet)),
+      'The status page should load the combined public stylesheet.');
+    assert.ok(await page.locator('link[href*="humanity-status.css"]').evaluate(link => Boolean(link.sheet)),
+      'The status page should load its service-status component stylesheet.');
+    const privacyResponse = await page.goto(SITE_URL + 'privacy.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    assert.ok(privacyResponse && privacyResponse.ok(), 'The public privacy page should load.');
+    assert.ok(/privacy/i.test(await page.locator('h1').textContent()),
+      'The public privacy page should have a clear privacy heading.');
+    assert.ok(await page.locator('link[href*="humanity-growth.css"]').evaluate(link => Boolean(link.sheet)),
+      'The privacy page should load the combined public stylesheet.');
     await checkAdminResponsiveLayout(browser, pageErrors);
 
     assert.deepEqual(pageErrors, [], 'The page should not throw uncaught JavaScript errors.');

@@ -6,6 +6,8 @@ on:
     paths:
       - 'index.html'
       - 'styles.css'
+      - 'humanity-app.css'
+      - 'humanity-growth.css'
       - 'humanity-unified-ui.css'
       - 'humanity-finish.css'
       - 'humanity-experience.css'
@@ -13,6 +15,11 @@ on:
       - 'atlas-daily.html'
       - 'globe-rush.html'
       - 'about.html'
+      - '404.html'
+      - 'status.html'
+      - 'privacy.html'
+      - 'status.js'
+      - 'humanity-status.css'
       - 'manifest.webmanifest'
       - 'upgrades.css'
       - 'globe-rush-party.css'
@@ -59,13 +66,8 @@ jobs:
             const expectedSha = context.sha;
             const deadline = Date.now() + 180000;
             const expectedAssets = [
-              'humanity-3d-depth.css?v=3',
-              'globe-rush-lobby.css?v=2',
-              'globe-rush-lobby.js?v=1',
-              'globe-rush-3d-runtime.js?v=5',
-              'humanity-unified-ui.css?v=2',
-              'humanity-finish.css?v=1',
-              'humanity-experience.css?v=1'
+              'humanity-app.css?v=1',
+              'globe-rush-lobby.js?v=1'
             ];
             const siteUrl = 'https://echoairgroup.github.io/HUMANITY/';
             while (Date.now() < deadline) {
@@ -76,40 +78,39 @@ jobs:
                 });
                 if (response.ok) {
                   const html = await response.text();
-                  if (expectedAssets.every(asset => html.includes(asset))) {
-                    const [cssResponse, lobbyCssResponse, lobbyScriptResponse, runtimeResponse, globeResponse, textureResponse, unifiedUiResponse, finishCssResponse, experienceCssResponse] = await Promise.all([
-                      fetch(siteUrl + 'humanity-3d-depth.css?v=3&deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'globe-rush-lobby.css?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
+                  if (expectedAssets.every(asset => html.includes(asset)) &&
+                    !html.includes('three.min.js') && !html.includes('d3@7.9.0')) {
+                    const [appCssResponse, growthCssResponse, lobbyScriptResponse, runtimeResponse, globeResponse, textureResponse] = await Promise.all([
+                      fetch(siteUrl + 'humanity-app.css?v=1&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'humanity-growth.css?v=1&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'globe-rush-lobby.js?v=1&deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'globe-rush-3d-runtime.js?v=5&deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'globe.js?v=3&deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'planet-surface-noise.svg?deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'humanity-unified-ui.css?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'humanity-finish.css?v=1&deployment=' + expectedSha, { cache: 'no-store' }),
-                      fetch(siteUrl + 'humanity-experience.css?v=1&deployment=' + expectedSha, { cache: 'no-store' })
+                      fetch(siteUrl + 'globe-rush-3d-runtime.js?v=6&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'globe.js?v=4&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'planet-surface-noise.svg?deployment=' + expectedSha, { cache: 'no-store' })
                     ]);
-                    if (cssResponse.ok && lobbyCssResponse.ok && lobbyScriptResponse.ok &&
-                        runtimeResponse.ok && globeResponse.ok && textureResponse.ok && unifiedUiResponse.ok && finishCssResponse.ok && experienceCssResponse.ok) {
-                      const [cssText, lobbyCssText, lobbyScriptText, runtimeText, globeText, textureText, unifiedUiText, finishCssText, experienceCssText] = await Promise.all([
-                        cssResponse.text(), lobbyCssResponse.text(), lobbyScriptResponse.text(),
-                        runtimeResponse.text(), globeResponse.text(), textureResponse.text(),
-                        unifiedUiResponse.text(), finishCssResponse.text(), experienceCssResponse.text()
+                    if (appCssResponse.ok && growthCssResponse.ok && lobbyScriptResponse.ok && runtimeResponse.ok &&
+                        globeResponse.ok && textureResponse.ok) {
+                      const [appCssText, growthCssText, lobbyScriptText, runtimeText, globeText, textureText] = await Promise.all([
+                        appCssResponse.text(), growthCssResponse.text(), lobbyScriptResponse.text(), runtimeResponse.text(),
+                        globeResponse.text(), textureResponse.text()
                       ]);
-                      if (cssText.includes('planet-surface-noise.svg') &&
-                          lobbyCssText.includes('.party-centre-scene') &&
+                      if (appCssText.includes('.daily-panel') &&
+                          appCssText.includes('#view-party') &&
+                          appCssText.includes('#view-daily .atlas-space-backdrop') &&
+                          appCssText.includes('.skip-link:focus') &&
+                          appCssText.includes('.account-data-actions') &&
+                          growthCssText.includes('.growth-header') &&
+                          growthCssText.includes('.growth-section') &&
+                          growthCssText.includes('.account-data-actions') &&
                           lobbyScriptText.includes('data-group-size-control') &&
                           runtimeText.includes('createLobbyPreview') &&
                           runtimeText.includes('lobbyPreviewPlanetCount') &&
                           globeText.includes('terrainFill') &&
                           !globeText.includes('feTurbulence') &&
-                          textureText.includes('feTurbulence') &&
-                          unifiedUiText.includes('.daily-panel') &&
-                          unifiedUiText.includes('#view-party') &&
-                          finishCssText.includes('#view-daily .atlas-space-backdrop') &&
-                          finishCssText.includes('.growth-planet svg') &&
-                          experienceCssText.includes('.skip-link:focus') &&
-                          experienceCssText.includes('#view-daily .daily-sidebar')) {
-                        core.info('GitHub Pages is serving the updated HUMANITY 3D assets for ' + expectedSha + '.');
+                          globeText.includes('IntersectionObserver') &&
+                          globeText.includes('loadProjectionLibrary') &&
+                          textureText.includes('feTurbulence')) {
+                        core.info('GitHub Pages is serving the combined HUMANITY application stylesheet and lazy 3D assets for ' + expectedSha + '.');
                         return;
                       }
                     }

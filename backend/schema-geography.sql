@@ -205,7 +205,7 @@ WHERE role IS NULL OR role NOT IN ('member', 'moderator', 'admin', 'owner');
 UPDATE humanity_players SET selected_avatar = 'mercury'
 WHERE selected_avatar IS NULL OR selected_avatar NOT IN ('mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune');
 UPDATE humanity_players SET account_status = 'active'
-WHERE account_status IS NULL OR account_status NOT IN ('active', 'suspended');
+WHERE account_status IS NULL OR account_status NOT IN ('active', 'suspended', 'deleted');
 
 CREATE INDEX IF NOT EXISTS humanity_players_role_status_idx
   ON humanity_players(role, account_status, created_at DESC);

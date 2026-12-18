@@ -1662,11 +1662,21 @@ function createPartyServer({ server, pool, allowedOrigins, authenticateToken }) 
     return { players, rooms: activeRooms };
   }
 
+  function isPlayerInActiveRoom(playerId) {
+    const id = String(playerId || '');
+    if (!id) return false;
+    for (const room of rooms.values()) {
+      if (room.players.some(player => player.playerId && String(player.playerId) === id)) return true;
+    }
+    return false;
+  }
+
   return {
     listRooms: openPublicRooms,
     close,
     getActiveRooms: () => rooms.size,
-    getLiveStats
+    getLiveStats,
+    isPlayerInActiveRoom
   };
 }
 

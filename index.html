@@ -39,25 +39,11 @@
   <title>HUMANITY — Geography, every day</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./upgrades.css">
-  <link rel="stylesheet" href="./globe-rush-space.css?v=2">
-  <link rel="stylesheet" href="./globe-rush-party.css?v=2">
-  <link rel="stylesheet" href="./globe-rush-3d.css?v=1">
-  <link rel="stylesheet" href="./humanity-motion-polish.css?v=1">
-  <link rel="stylesheet" href="./humanity-layout-guard.css?v=2">
-  <link rel="stylesheet" href="./humanity-atlas-polish.css?v=2">
-  <link rel="stylesheet" href="./humanity-layout-fixes.css?v=3">
-  <link rel="stylesheet" href="./globe-rush-experience.css?v=1">
-  <link rel="stylesheet" href="./humanity-3d-depth.css?v=3">
-  <link rel="stylesheet" href="./globe-rush-lobby.css?v=2">
-  <link rel="stylesheet" href="./humanity-unified-ui.css?v=2">
-  <link rel="stylesheet" href="./humanity-finish.css?v=1">
-  <link rel="stylesheet" href="./humanity-experience.css?v=1">
-  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
-  <script src="./globe.js?v=3" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js" defer></script>
-  <script src="./globe-rush-3d-runtime.js?v=5" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=DM+Sans:wght@400;500;600;700;800&amp;family=Press+Start+2P&amp;family=Space+Grotesk:wght@500;600;700&amp;family=VT323&amp;display=swap">
+  <link rel="stylesheet" href="./humanity-app.css?v=1">
+  <script src="./globe.js?v=4" defer></script>
   <script src="./app.js" defer></script>
   <script src="./globe-rush-lobby.js?v=1" defer></script>
 </head>
@@ -666,7 +652,7 @@
     <footer class="site-footer">
       <a class="footer-brand" href="#daily">HUMANITY<span>.</span></a>
       <span>Curiosity looks good on everyone.</span>
-      <div class="footer-links"><a href="./atlas-daily.html">Atlas Daily guide</a><a href="./globe-rush.html">Globe Rush guide</a><a href="./about.html">About / FAQ</a><button type="button" id="settings-open">Settings</button><button type="button" id="archive-open">World Archive</button><button type="button" id="footer-cookie-policy">Cookie policy</button><button type="button" id="footer-cookie-preferences">Privacy preferences</button><button type="button" id="footer-privacy-policy">Privacy</button><a href="https://github.com/echoairgroup/HUMANITY/issues/new" target="_blank" rel="noopener noreferrer" aria-label="Contact HUMANITY or report a bug">Contact / report a bug ↗</a><a href="https://www.wikidata.org/" target="_blank" rel="noreferrer">Data sources ↗</a></div>
+      <div class="footer-links"><a href="./atlas-daily.html">Atlas Daily guide</a><a href="./globe-rush.html">Globe Rush guide</a><a href="./about.html">About / FAQ</a><button type="button" id="settings-open">Settings</button><button type="button" id="archive-open">World Archive</button><button type="button" id="footer-cookie-policy">Cookie policy</button><button type="button" id="footer-cookie-preferences">Privacy preferences</button><button type="button" id="footer-privacy-policy">Privacy</button><a href="https://github.com/echoairgroup/HUMANITY/issues/new" target="_blank" rel="noopener noreferrer" aria-label="Contact HUMANITY or report a bug">Contact / report a bug ↗</a><a href="./status.html">System status</a><a href="./privacy.html">Privacy</a><a href="https://www.wikidata.org/" target="_blank" rel="noreferrer">Data sources ↗</a></div>
     </footer>
   </div>
 
@@ -685,7 +671,7 @@
   <dialog class="modal policy-modal" id="cookie-policy-modal">
     <div class="modal-head"><div><span class="micro-label">HUMANITY · SITE STORAGE</span><h2>Cookie policy</h2></div><button class="modal-close" type="button" data-close-modal="cookie-policy-modal" aria-label="Close">×</button></div>
     <div class="policy-content">
-      <p class="policy-updated">Last updated: 21 November 2026</p>
+      <p class="policy-updated">Last updated: 18 December 2026</p>
       <h3>Cookies used by HUMANITY</h3>
       <p>HUMANITY sets one first-party cookie, <code>humanity_cookie_notice</code>, after you dismiss the notice. It remembers that the notice has been seen for up to six months. It is not used to identify you for advertising or to track you across websites.</p>
       <h3>Browser storage</h3>
@@ -712,8 +698,9 @@
       <h3>Sharing and tracking</h3>
       <p>HUMANITY does not display advertising or use third-party analytics trackers. Optional first-party usage analytics require your explicit choice and are used only to understand aggregate page usage. The random visitor token is hashed server-side, is not linked to your HUMANITY account, and is automatically removed after 365 days. You can opt out at any time through Privacy preferences in the footer. HUMANITY does not sell account information.</p>
       <h3>Account controls</h3>
-      <p>You can sign out from your account menu. Signing out revokes the active server session. A self-service account deletion control and a dedicated privacy contact are not yet published on this version of HUMANITY.</p>
-      <p class="policy-disclaimer">This is a plain-language product notice based on the features currently implemented. Before opening the service to the public, the site owner should add a privacy contact and have the notice reviewed for the countries where HUMANITY will be offered.</p>
+      <p>From your signed-in account menu you can download a copy of the account and gameplay data held by HUMANITY, or request permanent account deletion. Deletion removes your sign-in credentials, contact details, profile fields and friend connections. Historical match and score records may be retained in anonymised form so that completed games remain understandable and rankings cannot be rewritten.</p>
+      <p>Signing out revokes the active server session. Browser-only preferences and guest identifiers can be cleared in your browser settings.</p>
+      <p class="policy-disclaimer">A dedicated private privacy contact channel still needs to be configured by the service operator. Do not put personal information in public bug reports. This notice describes the current implementation and is not a substitute for a legal review in the countries where HUMANITY is offered.</p>
     </div>
   </dialog>
 
@@ -739,8 +726,34 @@
       <section class="profile-history" id="profile-history" aria-label="Recent Atlas Daily and Globe Rush results"></section>
       <section class="profile-achievements" id="profile-achievements"><p class="modal-note">Your Explorer Passport will appear here.</p></section>
       <div class="profile-actions"><button class="button button-outline" id="friends-open" type="button">Friends</button><button class="button button-outline" id="admin-open" type="button" hidden>Admin</button><button class="button button-dark" id="signout" type="button">Sign out</button></div>
+      <section class="account-data-actions" aria-labelledby="account-data-title">
+        <h3 id="account-data-title">Your data</h3>
+        <p>Download a copy of your HUMANITY account data or permanently remove your account.</p>
+        <div class="account-data-buttons">
+          <button class="button button-outline" id="account-export" type="button">Download my data</button>
+          <button class="button button-danger" id="account-delete-open" type="button">Delete account</button>
+        </div>
+        <p class="account-data-feedback" id="account-data-feedback" role="status" aria-live="polite"></p>
+      </section>
     </div>
     <div class="modal-feedback" id="auth-feedback" role="status"></div>
+  </dialog>
+
+  <dialog class="modal account-delete-modal" id="account-delete-modal" aria-labelledby="account-delete-title" aria-describedby="account-delete-description">
+    <div class="modal-head">
+      <div><span class="micro-label">PERMANENT ACCOUNT ACTION</span><h2 id="account-delete-title">Delete your account?</h2></div>
+      <button class="modal-close" type="button" data-close-modal="account-delete-modal" aria-label="Close">×</button>
+    </div>
+    <p id="account-delete-description">This removes your sign-in details, profile information and friend connections. Historical match records may remain under the anonymous name “Former explorer” to preserve game results.</p>
+    <form id="account-delete-form" class="auth-form">
+      <label for="account-delete-confirmation">Type <strong id="account-delete-username"></strong> to confirm</label>
+      <input id="account-delete-confirmation" name="confirmation" autocomplete="off" required maxlength="18">
+      <p class="account-data-feedback" id="account-delete-feedback" role="status" aria-live="polite"></p>
+      <div class="account-data-buttons">
+        <button class="button button-outline" type="button" data-close-modal="account-delete-modal">Cancel</button>
+        <button class="button button-danger" id="account-delete-submit" type="submit">Permanently delete account</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog class="modal archive-modal" id="archive-modal">
