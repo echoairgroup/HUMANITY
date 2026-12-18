@@ -395,8 +395,12 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
     await hostPage.evaluate(() => {
       const button = document.querySelector('#room-start');
       const state = window.__humanityStartDiagnostics = { events: [], websocketSends: [] };
+      const buttonRect = button?.getBoundingClientRect();
       const record = (event, phase) => {
-        if (event.target !== button && !button?.contains(event.target)) return;
+        const withinButtonBounds = Boolean(buttonRect && event.clientX >= buttonRect.left &&
+          event.clientX <= buttonRect.right && event.clientY >= buttonRect.top &&
+          event.clientY <= buttonRect.bottom);
+        if (event.target !== button && !button?.contains(event.target) && !withinButtonBounds) return;
         state.events.push({
           event: event.type,
           phase,
@@ -878,13 +882,14 @@ async function main() {
       null, { timeout: 15000 });
     assert.ok(await page.locator('link[href*="humanity-app.css"]').evaluate(link => Boolean(link.sheet)),
       'The combined HUMANITY application stylesheet must load on the main game page.');
-    const appCssResponse = await fetch(new URL('humanity-app.css?v=2', SITE_URL));
+    const appCssResponse = await fetch(new URL('humanity-app.css?v=3', SITE_URL));
     assert.ok(appCssResponse.ok, 'The combined application stylesheet should be publicly available.');
     const appCss = await appCssResponse.text();
     for (const selector of ['.daily-panel', '#view-party', '#view-daily .atlas-space-backdrop',
       '.growth-planet svg', '.skip-link:focus', '#view-daily .daily-sidebar', '.account-data-actions',
       '#party-room .planet-console-card', 'backface-visibility: visible !important',
-      'transform-style: flat !important']) {
+      'transform-style: flat !important', '#party-room #room-start',
+      'pointer-events: auto !important', 'z-index: 40 !important']) {
       assert.ok(appCss.includes(selector), 'The combined application stylesheet must include ' + selector + '.');
     }
     await page.waitForFunction(() => document.documentElement.dataset.earthGlobesReady === 'true',
