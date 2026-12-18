@@ -292,17 +292,25 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
       const details = document.querySelector('#planet-private-settings');
       window.__privateDetailsEvents = [];
       const record = (phase, event) => {
-        if (!event.target?.closest?.('#planet-private-settings > summary')) return;
+        const target = event.target;
+        const summary = details?.querySelector(':scope > summary');
         window.__privateDetailsEvents.push({
           phase,
           type: event.type,
           defaultPrevented: event.defaultPrevented,
-          target: event.target.tagName,
-          detailsOpen: details?.open ?? null
+          target: target && target.tagName,
+          targetId: target && target.id,
+          targetClass: target && typeof target.className === 'string' ? target.className.slice(0, 100) : '',
+          summaryTarget: Boolean(target && summary && (target === summary || summary.contains(target))),
+          detailsOpen: details?.open ?? null,
+          clientX: event.clientX,
+          clientY: event.clientY
         });
       };
-      document.addEventListener('click', event => record('document-capture-after-app', event), true);
-      document.addEventListener('click', event => record('document-bubble-after-app', event), false);
+      for (const type of ['pointerdown','pointerup','mousedown','mouseup','click']) {
+        document.addEventListener(type, event => record('document-capture-after-app', event), true);
+        document.addEventListener(type, event => record('document-bubble-after-app', event), false);
+      }
       details?.addEventListener('toggle', event => {
         window.__privateDetailsEvents.push({
           phase: 'details-toggle',
@@ -341,6 +349,16 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
           detailsOpen: details?.open ?? null,
           detailsTrace: window.__privateDetailsEvents || [],
           activeElement: document.activeElement?.tagName || null,
+          hitTest: (() => {
+            const rect = summary?.getBoundingClientRect();
+            const hit = rect && document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            return {
+              tag: hit?.tagName || null,
+              id: hit?.id || null,
+              className: hit && typeof hit.className === 'string' ? hit.className.slice(0, 100) : '',
+              isSummary: Boolean(hit && summary && (hit === summary || summary.contains(hit)))
+            };
+          })(),
           details: describe(details),
           summary: describe(summary),
           select: describe(select)
