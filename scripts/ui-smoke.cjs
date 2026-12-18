@@ -827,11 +827,13 @@ async function main() {
       null, { timeout: 15000 });
     assert.ok(await page.locator('link[href*="humanity-app.css"]').evaluate(link => Boolean(link.sheet)),
       'The combined HUMANITY application stylesheet must load on the main game page.');
-    const appCssResponse = await fetch(new URL('humanity-app.css?v=1', SITE_URL));
+    const appCssResponse = await fetch(new URL('humanity-app.css?v=2', SITE_URL));
     assert.ok(appCssResponse.ok, 'The combined application stylesheet should be publicly available.');
     const appCss = await appCssResponse.text();
     for (const selector of ['.daily-panel', '#view-party', '#view-daily .atlas-space-backdrop',
-      '.growth-planet svg', '.skip-link:focus', '#view-daily .daily-sidebar', '.account-data-actions']) {
+      '.growth-planet svg', '.skip-link:focus', '#view-daily .daily-sidebar', '.account-data-actions',
+      '#party-room .planet-console-card', 'backface-visibility: visible !important',
+      'transform-style: flat !important']) {
       assert.ok(appCss.includes(selector), 'The combined application stylesheet must include ' + selector + '.');
     }
     await page.waitForFunction(() => document.documentElement.dataset.earthGlobesReady === 'true',

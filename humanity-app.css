@@ -8717,3 +8717,15 @@ dialog.modal[open] { animation: hx-dialog-in .16s ease-out both; }
   .account-data-buttons { display: grid; grid-template-columns: 1fr; }
   .account-data-buttons .button { width: 100%; }
 }
+
+
+/* Interactive Globe Rush console cards must remain flat and hit-testable. */
+#party-room .planet-console-card {
+  transform-style: flat !important;
+  backface-visibility: visible !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  body:not(.reduce-motion) #party-room .planet-console-card:hover {
+    transform: none !important;
+  }
+}

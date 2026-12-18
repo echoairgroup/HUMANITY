@@ -66,7 +66,7 @@ jobs:
             const expectedSha = context.sha;
             const deadline = Date.now() + 180000;
             const expectedAssets = [
-              'humanity-app.css?v=1',
+              'humanity-app.css?v=2',
               'globe-rush-lobby.js?v=1'
             ];
             const siteUrl = 'https://echoairgroup.github.io/HUMANITY/';
@@ -81,7 +81,7 @@ jobs:
                   if (expectedAssets.every(asset => html.includes(asset)) &&
                     !html.includes('three.min.js') && !html.includes('d3@7.9.0')) {
                     const [appCssResponse, growthCssResponse, lobbyScriptResponse, runtimeResponse, globeResponse, textureResponse] = await Promise.all([
-                      fetch(siteUrl + 'humanity-app.css?v=1&deployment=' + expectedSha, { cache: 'no-store' }),
+                      fetch(siteUrl + 'humanity-app.css?v=2&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'humanity-growth.css?v=1&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'globe-rush-lobby.js?v=1&deployment=' + expectedSha, { cache: 'no-store' }),
                       fetch(siteUrl + 'globe-rush-3d-runtime.js?v=6&deployment=' + expectedSha, { cache: 'no-store' }),
@@ -99,6 +99,9 @@ jobs:
                           appCssText.includes('#view-daily .atlas-space-backdrop') &&
                           appCssText.includes('.skip-link:focus') &&
                           appCssText.includes('.account-data-actions') &&
+                          appCssText.includes('#party-room .planet-console-card') &&
+                          appCssText.includes('backface-visibility: visible !important') &&
+                          appCssText.includes('transform-style: flat !important') &&
                           growthCssText.includes('.growth-header') &&
                           growthCssText.includes('.growth-section') &&
                           growthCssText.includes('.account-data-actions') &&
