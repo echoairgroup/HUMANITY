@@ -8729,3 +8729,17 @@ dialog.modal[open] { animation: hx-dialog-in .16s ease-out both; }
     transform: none !important;
   }
 }
+
+
+/* Keep the live-room start control above the console's visual layers and stationary while hovered. */
+#party-room #room-start {
+  position: relative !important;
+  z-index: 40 !important;
+  pointer-events: auto !important;
+  backface-visibility: visible !important;
+  transform: none !important;
+}
+#party-room #room-start:not(:disabled):hover {
+  transform: none !important;
+  filter: brightness(1.06);
+}

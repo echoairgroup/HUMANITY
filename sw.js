@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'humanity-universe-v52';
+const CACHE_NAME = 'humanity-universe-v53';
 const SHELL = [
   './',
   './index.html',
@@ -12,7 +12,7 @@ const SHELL = [
   './humanity-status.css',
   './status.js',
   './styles.css',
-  './humanity-app.css?v=2',
+  './humanity-app.css?v=3',
   './humanity-growth.css?v=1',
   './humanity-finish.css?v=1',
   './humanity-experience.css?v=2',
