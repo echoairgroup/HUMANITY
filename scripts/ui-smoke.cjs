@@ -392,6 +392,56 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
     }
 
     await hostPage.setViewportSize({ width: 1440, height: 950 });
+    await hostPage.evaluate(() => {
+      const button = document.querySelector('#room-start');
+      const state = window.__humanityStartDiagnostics = { events: [], websocketSends: [] };
+      const record = (event, phase) => {
+        if (event.target !== button && !button?.contains(event.target)) return;
+        state.events.push({
+          event: event.type,
+          phase,
+          target: event.target?.tagName || null,
+          targetId: event.target?.id || null,
+          defaultPrevented: event.defaultPrevented,
+          buttonDisabled: button?.disabled ?? null,
+          buttonHidden: button?.hidden ?? null
+        });
+      };
+      for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
+        document.addEventListener(type, event => record(event, 'capture'), true);
+        document.addEventListener(type, event => record(event, 'bubble'), false);
+      }
+      const nativeSend = WebSocket.prototype.send;
+      if (!WebSocket.prototype.__humanityDiagnosticsWrapped) {
+        WebSocket.prototype.send = function(data) {
+          let messageType = 'unparsed';
+          try {
+            const message = JSON.parse(typeof data === 'string' ? data : String(data));
+            messageType = message.type || messageType;
+          } catch (_) {}
+          state.websocketSends.push({ type: messageType, readyState: this.readyState });
+          return nativeSend.apply(this, arguments);
+        };
+        WebSocket.prototype.__humanityDiagnosticsWrapped = true;
+      }
+    });
+    const startButtonHitTest = await hostPage.evaluate(() => {
+      const button = document.querySelector('#room-start');
+      const rect = button?.getBoundingClientRect();
+      const hit = rect && document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      const style = button && getComputedStyle(button);
+      return {
+        rect: rect ? { x:rect.x, y:rect.y, width:rect.width, height:rect.height } : null,
+        hitTag: hit?.tagName || null,
+        hitId: hit?.id || null,
+        hitClass: hit && typeof hit.className === 'string' ? hit.className.slice(0,100) : '',
+        hitIsButton: Boolean(hit && button && (hit === button || button.contains(hit))),
+        pointerEvents: style?.pointerEvents || null,
+        zIndex: style?.zIndex || null,
+        disabled: button?.disabled ?? null,
+        hidden: button?.hidden ?? null
+      };
+    });
     await hostPage.locator('#room-start').click();
     try {
       await hostPage.locator('#room-game-state:not([hidden])').waitFor({ state: 'visible', timeout: 25000 });
@@ -493,10 +543,11 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
         lobbyHidden: document.querySelector('#room-lobby-state')?.hidden,
         gameHidden: document.querySelector('#room-game-state')?.hidden,
         launchStatus: document.querySelector('#room-status-note')?.textContent,
-        toast: document.querySelector('#toast')?.textContent
+        toast: document.querySelector('#toast')?.textContent,
+        startDiagnostics: window.__humanityStartDiagnostics || null
       }));
       throw new Error('Globe Rush did not enter its live game state. Snapshot=' +
-        JSON.stringify(hostSnapshot) + ' host socket=' + JSON.stringify(socketTrace.host.slice(-25)) +
+        JSON.stringify({ ...hostSnapshot, startButtonHitTest }) + ' host socket=' + JSON.stringify(socketTrace.host.slice(-25)) +
         ' guest socket=' + JSON.stringify(socketTrace.guest.slice(-25)) +
         ' original=' + error.message);
     }
