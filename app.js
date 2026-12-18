@@ -3011,6 +3011,7 @@
       dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
       dialog.addEventListener('close', () => playSound('modal-close'));
     });
+    document.documentElement.dataset.humanityEventsReady = 'true';
   }
   function joinRoom(code) {
     state.isSpectator = false;

@@ -786,8 +786,40 @@ async function main() {
     }
 
     // World Archive is a first-class navigation destination and reports its active state.
+    await page.waitForFunction(() => document.documentElement.dataset.humanityEventsReady === 'true',
+      null, { timeout: 10000 });
     await page.locator('#atlas-archive-open').click();
-    await page.locator('#archive-modal[open]').waitFor({ state: 'visible', timeout: 10000 });
+    try {
+      await page.waitForFunction(() => {
+        const dialog = document.getElementById('archive-modal');
+        return Boolean(dialog && dialog.open);
+      }, null, { timeout: 10000 });
+    } catch (error) {
+      const diagnostic = await page.evaluate(() => {
+        const button = document.getElementById('atlas-archive-open');
+        const dialog = document.getElementById('archive-modal');
+        const rect = dialog && dialog.getBoundingClientRect();
+        const style = dialog && getComputedStyle(dialog);
+        return {
+          eventsReady: document.documentElement.dataset.humanityEventsReady || null,
+          buttonExists: Boolean(button),
+          buttonDisabled: button ? button.disabled : null,
+          buttonRect: button ? (() => { const r = button.getBoundingClientRect(); return { x:r.x,y:r.y,width:r.width,height:r.height }; })() : null,
+          dialogExists: Boolean(dialog),
+          dialogOpen: dialog ? dialog.open : null,
+          dialogParent: dialog && dialog.parentElement ? dialog.parentElement.tagName : null,
+          dialogDisplay: style ? style.display : null,
+          dialogVisibility: style ? style.visibility : null,
+          dialogOpacity: style ? style.opacity : null,
+          dialogRect: rect ? { x:rect.x,y:rect.y,width:rect.width,height:rect.height } : null,
+          activeElement: document.activeElement ? document.activeElement.id || document.activeElement.tagName : null
+        };
+      });
+      throw new Error('World Archive did not open: ' + JSON.stringify({
+        cause: error.message, diagnostic, pageErrors
+      }));
+    }
+    await page.locator('#archive-modal[open]').waitFor({ state: 'visible', timeout: 3000 });
     assert.equal(await page.locator('.main-nav #atlas-archive-open').evaluate(button => button.classList.contains('active')), true,
       'World Archive should be marked active while its dialog is open.');
     await page.locator('#archive-modal .modal-close').click();
