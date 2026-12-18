@@ -8743,3 +8743,16 @@ dialog.modal[open] { animation: hx-dialog-in .16s ease-out both; }
   transform: none !important;
   filter: brightness(1.06);
 }
+
+
+/* The live Globe Rush room is a control surface, not a decorative 3D card.
+   Keep its visual and pointer coordinate systems aligned for every control. */
+body:not(.reduce-motion) #party-room.game-panel {
+  transform-style: flat !important;
+  backface-visibility: visible !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  body:not(.reduce-motion) .view.active #party-room.game-panel:hover {
+    transform: none !important;
+  }
+}
