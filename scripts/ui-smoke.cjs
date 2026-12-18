@@ -280,9 +280,18 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
     await guestPage.locator('#join-room-form button[type="submit"]').click();
     await guestPage.locator('#party-room:not([hidden])').waitFor({ state: 'visible', timeout: 25000 });
 
-    // Make the private-room browser test an actual 1v1: capacity two, instant manual start.
+    // Wait for the host's authoritative room_state before using host-only controls.
+    // The guest join acknowledgement may arrive before the host's updated room snapshot.
     const privateSettings = hostPage.locator('#planet-private-settings');
+    await hostPage.waitForFunction(() => {
+      const details = document.querySelector('#planet-private-settings');
+      const room = document.querySelector('#party-room');
+      return Boolean(details && !details.hidden && room && !room.hidden);
+    }, null, { timeout: 15000 });
     await privateSettings.locator('summary').click();
+    await hostPage.locator('#private-capacity').waitFor({ state: 'visible', timeout: 5000 });
+
+    // Make the private-room browser test an actual 1v1: capacity two, instant manual start.
     await hostPage.locator('#private-capacity').selectOption('2');
     await hostPage.locator('#private-countdown').selectOption('0');
     await hostPage.locator('#private-auto-start').uncheck();
