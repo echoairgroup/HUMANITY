@@ -434,6 +434,34 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
       const rect = button?.getBoundingClientRect();
       const hit = rect && document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
       const style = button && getComputedStyle(button);
+      const describe = node => {
+        if (!node) return null;
+        const computed = getComputedStyle(node);
+        const box = node.getBoundingClientRect();
+        return {
+          tag: node.tagName,
+          id: node.id || null,
+          className: typeof node.className === 'string' ? node.className.slice(0,140) : '',
+          rect: { x:box.x, y:box.y, width:box.width, height:box.height },
+          display: computed.display,
+          visibility: computed.visibility,
+          opacity: computed.opacity,
+          pointerEvents: computed.pointerEvents,
+          position: computed.position,
+          zIndex: computed.zIndex,
+          transform: computed.transform,
+          transformStyle: computed.transformStyle,
+          backfaceVisibility: computed.backfaceVisibility,
+          perspective: computed.perspective,
+          overflow: computed.overflow,
+          clipPath: computed.clipPath,
+          contain: computed.contain,
+          isolation: computed.isolation
+        };
+      };
+      const layers = rect ? document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) : [];
+      const ancestors = [];
+      for (let node = button; node && ancestors.length < 8; node = node.parentElement) ancestors.push(describe(node));
       return {
         rect: rect ? { x:rect.x, y:rect.y, width:rect.width, height:rect.height } : null,
         hitTag: hit?.tagName || null,
@@ -443,7 +471,11 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
         pointerEvents: style?.pointerEvents || null,
         zIndex: style?.zIndex || null,
         disabled: button?.disabled ?? null,
-        hidden: button?.hidden ?? null
+        hidden: button?.hidden ?? null,
+        buttonStyle: describe(button),
+        ancestors,
+        hitStack: layers.slice(0,12).map(describe),
+        consoleChildren: Array.from(document.querySelector('#party-room .planet-console')?.children || []).map(describe)
       };
     });
     await hostPage.locator('#room-start').click();
