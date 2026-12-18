@@ -5,7 +5,16 @@
   const SOCKET_URL = 'wss://humanity-api-jyk5.onrender.com/api/party';
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-  const number = new Intl.NumberFormat(navigator.language || 'en-US');
+  const locale = (() => {
+    const candidate = navigator.language || 'en-US';
+    try {
+      new Intl.NumberFormat(candidate);
+      return candidate;
+    } catch (_) {
+      return 'en-US';
+    }
+  })();
+  const number = new Intl.NumberFormat(locale);
   const soundBoostMigrationKey = 'humanity-sound-volume-boost-v1';
   if (localStorage.getItem(soundBoostMigrationKey) !== 'done') {
     const savedSoundVolumeValue = localStorage.getItem('humanity-sound-volume');
@@ -474,7 +483,7 @@
   function fmtDate(value) {
     const date = new Date(value + 'T00:00:00Z');
     return Number.isFinite(date.getTime())
-      ? new Intl.DateTimeFormat(navigator.language || 'en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(date)
+      ? new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(date)
       : value;
   }
   function setDailySection(id) {
