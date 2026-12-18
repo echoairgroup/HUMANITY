@@ -288,6 +288,29 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
       const room = document.querySelector('#party-room');
       return Boolean(details && !details.hidden && room && !room.hidden);
     }, null, { timeout: 15000 });
+    await hostPage.evaluate(() => {
+      const details = document.querySelector('#planet-private-settings');
+      window.__privateDetailsEvents = [];
+      const record = (phase, event) => {
+        if (!event.target?.closest?.('#planet-private-settings > summary')) return;
+        window.__privateDetailsEvents.push({
+          phase,
+          type: event.type,
+          defaultPrevented: event.defaultPrevented,
+          target: event.target.tagName,
+          detailsOpen: details?.open ?? null
+        });
+      };
+      document.addEventListener('click', event => record('document-capture-after-app', event), true);
+      document.addEventListener('click', event => record('document-bubble-after-app', event), false);
+      details?.addEventListener('toggle', event => {
+        window.__privateDetailsEvents.push({
+          phase: 'details-toggle',
+          type: event.type,
+          detailsOpen: details.open
+        });
+      });
+    });
     await privateSettings.locator('summary').click();
     try {
       await hostPage.waitForFunction(() => document.querySelector('#planet-private-settings')?.open === true,
@@ -316,6 +339,8 @@ async function checkTwoPlayerRoomAndLiveGame(browser, hostPage, pageErrors) {
         };
         return {
           detailsOpen: details?.open ?? null,
+          detailsTrace: window.__privateDetailsEvents || [],
+          activeElement: document.activeElement?.tagName || null,
           details: describe(details),
           summary: describe(summary),
           select: describe(select)
